@@ -43,7 +43,10 @@ mode код не меняй и попроси переключиться.
 После записи конфигурации на устройство не закрывай приёмку по памяти
 сессии. На каждом изменённом устройстве запусти `/system script run
 doBackup` и дождись снимка в прокси-репо, как в разделе «Снимок после
-записи mikroconf» файла `USER-RULES.md`. `src/config/*.safe.rsc` не правь.
+записи mikroconf» файла `USER-RULES.md`. Забери снимок через
+`git pull` или `git merge` ветки `_autobranch`, не через
+`git checkout <remote>/_autobranch -- src/config/*.safe.rsc`.
+`src/config/*.safe.rsc` не правь.
 
 ## Старт после кнопки Build
 
