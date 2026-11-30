@@ -1,4 +1,4 @@
-# 2026-11-30 13:01:25 by RouterOS 7.25.1
+# 2026-11-30 15:26:34 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -427,6 +427,7 @@
 /ip dns static add address=192.168.90.196 comment=<AUTO:DHCP:main-dhcp-server> name=yandex-mini2.home ttl=5m type=A
 /ip dns static add address=192.168.90.90 comment=<AUTO:DHCP:main-dhcp-server> name=El-WorkePlace.home ttl=5m type=A
 /ip dns static add address=192.168.90.70 comment=<AUTO:DHCP:main-dhcp-server> name=MINIALX.home ttl=5m type=A
+/ip dns static add address-list=alist-mangle-byedpi-YT comment="DPI Hack YT Music" forward-to=DOH-Google match-subdomain=yes name=music.youtube.com type=FWD
 /ip firewall address-list add address=192.168.90.0/24 list=alist-fw-local-subnets
 /ip firewall address-list add address=192.168.90.0/24 list=alist-nat-local-subnets
 /ip firewall address-list add address=100.64.0.0/10 comment="RFC 6598 (Shared Address Space)" list=alist-fw-rfc-special
@@ -525,6 +526,7 @@
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://sprut.anna.home ip-address=192.168.90.3 port=7777 sni=sprut.anna.home
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://netro.anna.home ip-address=192.168.80.166 port=7575 sni=netro.anna.home
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://webfig.anna.home ip-address=192.168.90.1 port=80 sni=webfig.anna.home
+/ip service set ftp disabled=yes
 /ip service set telnet disabled=yes
 /ip service set reverse-proxy available-from=192.168.90.0/24 certificate=C.anna.proxy@CHR tls-version=only-1.2
 /ip service set ssh port=2223
@@ -592,8 +594,8 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        3w3d18:29:27  \
-    \nTime:        2026-11-30 13:00:12  \
+    \nUptime:        3w3d20:49:27  \
+    \nTime:        2026-11-30 15:20:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -5835,7 +5837,6 @@
 /system logging action add name=DockerOnscreenLog target=memory
 /system logging action add name=NetinstallOnscreenLog target=memory
 /system logging action add name=VictoriaRemoteSyslog remote=victoria.home remote-log-format=syslog remote-port=5140 target=remote
-/system logging action add disk-file-name=RAM/alicedbg disk-lines-per-file=2000 name=AliceDbg target=disk
 /system logging set 0 action=OnScreenLog topics=info,!ipsec,!script,!dns,!debug
 /system logging set 1 action=OnScreenLog
 /system logging set 2 action=OnScreenLog
@@ -5879,7 +5880,6 @@
 /system logging add action=VictoriaRemoteLog topics=caps
 /system logging add action=VictoriaRemoteSyslog prefix=victoria regex="^.*victoria-logs.*\$" topics=container
 /system logging add action=VictoriaRemoteSyslog prefix=netronome regex="^.*netronome.*\$" topics=container
-/system logging add action=AliceDbg topics=wireless,caps,dhcp
 /system logging add action=VictoriaRemoteLog topics=wireless
 /tool bandwidth-server set enabled=no
 /tool e-mail set from=defm.kopcap@gmail.com port=587 server=smtp.gmail.com tls=yes user=defm.kopcap@gmail.com
@@ -6173,9 +6173,6 @@
 /ip firewall filter add action=accept chain=input comment=CAPsMAN dst-address-type=local port=5246,5247 protocol=udp src-address-type=local
 /ip firewall filter add action=accept chain=forward comment=VPN dst-address-list=alist-fw-vpn-subnets src-address-list=alist-fw-local-subnets
 /ip firewall filter add action=accept chain=forward comment=VPN dst-address-list=alist-fw-local-subnets src-address-list=alist-fw-vpn-subnets
-/ip firewall filter add action=drop chain=input comment="drop ftp brute forcers" dst-port=21 protocol=tcp src-address-list=alist-fw-ftp-block
-/ip firewall filter add action=accept chain=output comment="drop ftp brute forcers" content="530 Login incorrect" dst-limit=1/1m,9,dst-address/1m protocol=tcp
-/ip firewall filter add action=add-dst-to-address-list address-list=alist-fw-ftp-block address-list-timeout=3h chain=output comment="drop ftp brute forcers" content="530 Login incorrect" protocol=tcp
 /ip firewall filter add action=jump chain=input comment="Allow router services on the lan" in-interface-list=list-router-input-services jump-target=chain-router-services-lan
 /ip firewall filter add action=accept chain=chain-router-services-lan comment="SNMP clients to server (w/o guest)" dst-port=161 in-interface=!guest-infrastructure-br protocol=udp
 /ip firewall filter add action=accept chain=chain-router-services-lan comment="DHCP clients to server" dst-port=67,68 protocol=udp
@@ -6404,7 +6401,6 @@
 /tool netwatch add comment="Alice2(wireless) status check" disabled=no down-script=":global globalNetwatchHostName \"alice2\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=192.168.90.196 ignore-initial-down=yes ignore-initial-up=yes name=Alice2 startup-delay=20s test-script="" type=simple up-script=":global globalNetwatchHostName \"alice2\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
 /tool netwatch add comment="Alice3(wireless) status check" disabled=no down-script=":global globalNetwatchHostName \"alice3\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=192.168.90.195 ignore-initial-down=yes ignore-initial-up=yes name=Alice3 startup-delay=20s test-script="" type=simple up-script=":global globalNetwatchHostName \"alice3\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
 /tool netwatch add disabled=no down-script="" host=hcy086pz6xz.sn.mynetname.net test-script="" type=dns up-script=""
-/tool netwatch add down-script=":log warning \"ALICEPROBE down\"" host=192.168.90.196 interval=10s name=Alice2probe packet-count=3 packet-interval=300ms timeout=1s type=icmp up-script=":log warning \"ALICEPROBE up\""
 /tool sniffer set file-limit=20000KiB file-name=akado-arp-15m.pcap filter-interface="wan A" filter-mac-protocol=arp filter-port=dns memory-limit=2000KiB only-headers=yes streaming-server=192.168.90.170
 /caps-man datapath add arp=proxy-arp bridge=guest-infrastructure-br client-to-client-forwarding=no name=2CapsMan-guest
 /caps-man datapath add arp=reply-only bridge=main-infrastructure-br client-to-client-forwarding=yes name=2CapsMan-private
