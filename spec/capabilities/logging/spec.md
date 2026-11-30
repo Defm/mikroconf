@@ -152,10 +152,10 @@
 на `capxl`.
 
 Отдельный action `VictoriaRemoteSyslog` (`target=remote`,
-`remote-log-format=syslog`) есть на `anna` и на `chr`.
-Его `remote` и `remote-port` на `chr` совпадают с уже заданными у этого
-action на `anna`. На `capxl` action `VictoriaRemoteSyslog` отсутствует,
-и правил с этим action нет.
+`remote-log-format=syslog`, `remote-port=5140`) есть на `anna`, `chr` и
+`capxl`. Его `remote` и `remote-port` на `chr` и на `capxl` совпадают
+с уже заданными у этого action на `anna`. На `capxl` правил с этим action
+нет: action есть, и в него никто не пишет.
 
 На `anna` ровно два правила этого action, оба с topics `container`:
 
@@ -187,8 +187,10 @@ action на `anna`. На `capxl` action `VictoriaRemoteSyslog` отсутств�
 - AND `remote`, `remote-port` и `remote-log-format` action совпадают
   с action `VictoriaRemoteSyslog` на `anna`
 
-#### Scenario: capxl без контейнерного syslog
+#### Scenario: capxl с пустым контейнерным syslog
 
 - WHEN на `capxl` ищут action `VictoriaRemoteSyslog`
-- THEN такого action нет
+- THEN action есть, `remote-log-format=syslog` и `remote-port=5140`
+- AND `remote` совпадает с action `VictoriaRemoteSyslog` на `anna`
+- AND правил с этим action нет
 - AND `DockerOnscreenLog` с topics `container` есть
