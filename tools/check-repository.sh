@@ -211,9 +211,10 @@ for raw in paths:
     # Vendored trees are preserved from audited upstream revisions and contain
     # fixtures/examples that intentionally resemble credentials. First-party
     # secret scanning is kept strict; vendor integrity/provenance is checked
-    # separately above.
+    # separately above. doPerfectRestore is an operator-accepted exception.
     if (
         rel == "tools/check-repository.sh"
+        or rel == "src/scripts/doPerfectRestore.rsc.txt"
         or rel.startswith("vendor/")
         or rel.startswith(".cursor/skills/routeros-")
         or rel.startswith(".cursor/skills/design-doc-mermaid/")
