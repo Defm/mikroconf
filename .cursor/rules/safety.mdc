@@ -18,11 +18,12 @@ alwaysApply: true
   но не содержимое backup и полных exports.
 - В `.dev.env` читай только явно нужный несекретный ключ, например `CAVEMAN`,
   не читая и не выводя остальные значения. Не читай приватные ключи.
-- `config/inventory.yml` читай только для полей `host`, `port`, `username`,
-  `key_filename` и `known_hosts_path` записи с нужным `title` перед прямым
-  SSH, SFTP или SCP. В ответ пользователю эти значения не выводи. Вызывай
-  обычный `ssh`/`sftp`/`scp` из shell, без одноразовых обёрток.
-  Это не разрешение на подключение.
+- `config/inventory.yml` читай только для полей `title`, `host`, `port`,
+  `username`, `key_filename` и `known_hosts_path` записи с нужным `title`
+  перед прямым SSH, SFTP или SCP. В ту же команду передай
+  `-o HostKeyAlias` со значением `title`. В ответ пользователю эти значения
+  не выводи. Вызывай обычный `ssh`/`sftp`/`scp` из shell, без одноразовых
+  обёрток. Это не разрешение на подключение.
 - Не обращайся к MCP rosetta или `mikrotik-readonly` и не выполняй SSH,
   SFTP, SCP, RouterOS MCP write-tools или удалённые изменения без явного
   разрешения пользователя на конкретную операцию.
