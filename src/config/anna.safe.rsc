@@ -1,4 +1,4 @@
-# 2026-11-27 18:38:42 by RouterOS 7.25.1
+# 2026-11-30 13:01:25 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -426,6 +426,7 @@
 /ip dns static add address=46.39.51.219 name=ftpserver.org type=A
 /ip dns static add address=192.168.90.196 comment=<AUTO:DHCP:main-dhcp-server> name=yandex-mini2.home ttl=5m type=A
 /ip dns static add address=192.168.90.90 comment=<AUTO:DHCP:main-dhcp-server> name=El-WorkePlace.home ttl=5m type=A
+/ip dns static add address=192.168.90.70 comment=<AUTO:DHCP:main-dhcp-server> name=MINIALX.home ttl=5m type=A
 /ip firewall address-list add address=192.168.90.0/24 list=alist-fw-local-subnets
 /ip firewall address-list add address=192.168.90.0/24 list=alist-nat-local-subnets
 /ip firewall address-list add address=100.64.0.0/10 comment="RFC 6598 (Shared Address Space)" list=alist-fw-rfc-special
@@ -444,10 +445,8 @@
 /ip firewall address-list add address=192.175.48.0/24 comment="RFC 7534 (Direct Delegation AS112 Service)" list=alist-fw-rfc-special
 /ip firewall address-list add address=255.255.255.255 comment="RFC 919 (Limited Broadcast)" list=alist-fw-rfc-special
 /ip firewall address-list add address=185.6.175.49 comment="Manual Black List" list=alist-fw-manual-block
-/ip firewall address-list add address=185.13.148.14 list=alist-fw-vpn-server-addr
 /ip firewall address-list add address=rutracker.org list=alist-mangle-vpn-tunneled-sites
 /ip firewall address-list add address=192.168.97.0/24 list=alist-fw-vpn-subnets
-/ip firewall address-list add address=10.0.0.0/29 list=alist-fw-vpn-server-addr
 /ip firewall address-list add address=10.0.0.0/29 list=alist-fw-vpn-subnets
 /ip firewall address-list add address=10.0.0.0/24 list=alist-fw-local-subnets
 /ip firewall address-list add address=10.0.0.0/24 list=alist-nat-local-subnets
@@ -593,8 +592,8 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        3w23:59:27  \
-    \nTime:        2026-11-27 18:30:12  \
+    \nUptime:        3w3d18:29:27  \
+    \nTime:        2026-11-30 13:00:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -5836,6 +5835,7 @@
 /system logging action add name=DockerOnscreenLog target=memory
 /system logging action add name=NetinstallOnscreenLog target=memory
 /system logging action add name=VictoriaRemoteSyslog remote=victoria.home remote-log-format=syslog remote-port=5140 target=remote
+/system logging action add disk-file-name=RAM/alicedbg disk-lines-per-file=2000 name=AliceDbg target=disk
 /system logging set 0 action=OnScreenLog topics=info,!ipsec,!script,!dns,!debug
 /system logging set 1 action=OnScreenLog
 /system logging set 2 action=OnScreenLog
@@ -5879,6 +5879,8 @@
 /system logging add action=VictoriaRemoteLog topics=caps
 /system logging add action=VictoriaRemoteSyslog prefix=victoria regex="^.*victoria-logs.*\$" topics=container
 /system logging add action=VictoriaRemoteSyslog prefix=netronome regex="^.*netronome.*\$" topics=container
+/system logging add action=AliceDbg topics=wireless,caps,dhcp
+/system logging add action=VictoriaRemoteLog topics=wireless
 /tool bandwidth-server set enabled=no
 /tool e-mail set from=defm.kopcap@gmail.com port=587 server=smtp.gmail.com tls=yes user=defm.kopcap@gmail.com
 /tool graphing set page-refresh=50
@@ -6169,13 +6171,6 @@
 /ip firewall filter add action=accept chain=forward comment="Allow mikrotik neighbor-discovery" dst-address-type=broadcast dst-port=5678 protocol=udp
 /ip firewall filter add action=accept chain=output comment=CAPsMAN dst-address-type=local port=5246,5247 protocol=udp src-address-type=local
 /ip firewall filter add action=accept chain=input comment=CAPsMAN dst-address-type=local port=5246,5247 protocol=udp src-address-type=local
-/ip firewall filter add action=jump chain=input comment="VPN Access" jump-target=chain-vpn-rules
-/ip firewall filter add action=accept chain=chain-vpn-rules comment="L2TP tunnel" dst-port=1701 protocol=udp
-/ip firewall filter add action=accept chain=chain-vpn-rules comment="VPN \"Allow IPSec-ah\"" protocol=ipsec-ah src-address-list=alist-fw-vpn-server-addr
-/ip firewall filter add action=accept chain=chain-vpn-rules comment="VPN \"Allow IPSec-esp\"" protocol=ipsec-esp src-address-list=alist-fw-vpn-server-addr
-/ip firewall filter add action=accept chain=chain-vpn-rules comment="VPN \"Allow IKE\" - IPSEC connection establishing" dst-port=500 protocol=udp src-address-list=alist-fw-vpn-server-addr
-/ip firewall filter add action=accept chain=chain-vpn-rules comment="VPN \"Allow UDP\" - IPSEC data trasfer" dst-port=4500 protocol=udp src-address-list=alist-fw-vpn-server-addr
-/ip firewall filter add action=return chain=chain-vpn-rules comment="VPN Access"
 /ip firewall filter add action=accept chain=forward comment=VPN dst-address-list=alist-fw-vpn-subnets src-address-list=alist-fw-local-subnets
 /ip firewall filter add action=accept chain=forward comment=VPN dst-address-list=alist-fw-local-subnets src-address-list=alist-fw-vpn-subnets
 /ip firewall filter add action=drop chain=input comment="drop ftp brute forcers" dst-port=21 protocol=tcp src-address-list=alist-fw-ftp-block
@@ -6277,8 +6272,6 @@
 /ip firewall mangle add action=add-src-to-address-list address-list=alist-mangle-routers-detection address-list-timeout=none-dynamic chain=prerouting comment="LAN Routers detection" ttl=equal:63
 /ip firewall mangle add action=add-src-to-address-list address-list=alist-mangle-routers-detection address-list-timeout=none-dynamic chain=prerouting comment="LAN Routers detection" ttl=equal:127
 /ip firewall nat add action=masquerade chain=srcnat out-interface="wan A" src-address=192.168.80.0/24
-/ip firewall nat add action=dst-nat chain=dstnat comment=ALICE dst-port=53 log=yes protocol=udp src-address=192.168.90.196 to-addresses=179.254.167.126 to-ports=53
-/ip firewall nat add action=dst-nat chain=dstnat comment=ALICE dst-port=53 protocol=tcp src-address=192.168.90.196 to-addresses=179.254.167.126 to-ports=53
 /ip firewall nat add action=jump chain=dstnat comment="Jump to DNS redirect" in-interface-list=list-router-input-services jump-target=chain-dns-redirect
 /ip firewall nat add action=redirect chain=chain-dns-redirect comment="Redirect UDP DNS to router" dst-port=53 protocol=udp
 /ip firewall nat add action=redirect chain=chain-dns-redirect comment="Redirect TCP DNS to router" dst-port=53 protocol=tcp
@@ -6322,7 +6315,7 @@
 /queue simple add comment=dtq,50:DE:06:25:C2:FC,iPad name="iPadAlxPro@main-dhcp-server (50:DE:06:25:C2:FC)" queue=default/default target=192.168.90.130/32 total-queue=default
 /queue simple add comment=dtq,90:DD:5D:C8:46:AB,AlxATV name="AlxATV(wireless)@main-dhcp-server (90:DD:5D:C8:46:AB)" queue=default/default target=192.168.90.200/32 total-queue=default
 /queue simple add comment=dtq,B0:34:95:50:A1:6A, name="AudioATV (wireless)@main-dhcp-server (B0:34:95:50:A1:6A)" queue=default/default target=192.168.90.210/32 total-queue=default
-/queue simple add comment=dtq,10:DD:B1:9E:19:5E,miniAlx name="miniAlx(wire)@main-dhcp-server (10:DD:B1:9E:19:5E)" queue=default/default target=192.168.90.70/32 total-queue=default
+/queue simple add comment=dtq,10:DD:B1:9E:19:5E,MINIALX name="miniAlx(wire)@main-dhcp-server (10:DD:B1:9E:19:5E)" queue=default/default target=192.168.90.70/32 total-queue=default
 /queue simple add comment=dtq,00:11:32:2C:A7:85, name="NAS@main-dhcp-server (00:11:32:2C:A7:85)" queue=default/default target=192.168.90.40/32 total-queue=default
 /queue simple add comment=dtq,FC:F5:C4:79:ED:D8, name="Twinkle@main-dhcp-server (FC:F5:C4:79:ED:D8)" queue=default/default target=192.168.90.170/32 total-queue=default
 /queue simple add comment=dtq,FC:F5:C4:79:ED:D8, name="Twinkle(blocked)@guest-dhcp-server (FC:F5:C4:79:ED:D8)" queue=default/default target=192.168.98.170/32 total-queue=default
@@ -6379,7 +6372,7 @@
 /queue simple add comment=dtq,90:DD:5D:C8:46:AB, name="AlxATV(wireless)(blocked)@guest-dhcp-server (90:DD:5D:C8:46:AB)" queue=default/default target=192.168.98.200/32 total-queue=default
 /queue simple add comment=dtq,AC:BA:C0:78:80:C6,Yandex-Station-Midi-PE0Y name="AliceMidi(wireless)@main-dhcp-server (AC:BA:C0:78:80:C6)" queue=default/default target=192.168.90.194/32 total-queue=default
 /queue simple add comment=dtq,AC:BA:C0:78:80:C6, name="AliceMidi(wireless)(blocked)@guest-dhcp-server (AC:BA:C0:78:80:C6)" queue=default/default target=192.168.98.194/32 total-queue=default
-/queue simple add comment=dtq,B8:87:6E:19:90:33,yandex-mini2 name="Alice2(wireless)@main-dhcp-server (B8:87:6E:19:90:33)" queue=default/default target=192.168.90.196/32 total-queue=default
+/queue simple add comment=dtq,B8:87:6E:19:90:33, name="Alice2(wireless)@main-dhcp-server (B8:87:6E:19:90:33)" queue=default/default target=192.168.90.196/32 total-queue=default
 /queue simple add comment=dtq,B8:87:6E:19:90:33, name="Alice2(wireless)(blocked)@guest-dhcp-server (B8:87:6E:19:90:33)" queue=default/default target=192.168.98.196/32 total-queue=default
 /queue simple add comment=dtq,6C:1F:F7:60:69:71,MbpAlxm name="MbpAlxm (wire) - STATIC!@netinstall-dhcp-server (6C:1F:F7:60:69:71)" queue=default/default target=192.168.168.174/32 total-queue=default
 /queue simple add comment=dtq,60:3D:61:6B:B7:B4, name="Alice3(wireless)@main-dhcp-server (60:3D:61:6B:B7:B4)" queue=default/default target=192.168.90.195/32 total-queue=default
@@ -6411,7 +6404,8 @@
 /tool netwatch add comment="Alice2(wireless) status check" disabled=no down-script=":global globalNetwatchHostName \"alice2\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=192.168.90.196 ignore-initial-down=yes ignore-initial-up=yes name=Alice2 startup-delay=20s test-script="" type=simple up-script=":global globalNetwatchHostName \"alice2\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
 /tool netwatch add comment="Alice3(wireless) status check" disabled=no down-script=":global globalNetwatchHostName \"alice3\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=192.168.90.195 ignore-initial-down=yes ignore-initial-up=yes name=Alice3 startup-delay=20s test-script="" type=simple up-script=":global globalNetwatchHostName \"alice3\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
 /tool netwatch add disabled=no down-script="" host=hcy086pz6xz.sn.mynetname.net test-script="" type=dns up-script=""
-/tool sniffer set file-limit=20000KiB file-name=akado-arp-15m.pcap filter-interface="wan A" filter-mac-protocol=arp memory-limit=2000KiB streaming-server=192.168.90.170
+/tool netwatch add down-script=":log warning \"ALICEPROBE down\"" host=192.168.90.196 interval=10s name=Alice2probe packet-count=3 packet-interval=300ms timeout=1s type=icmp up-script=":log warning \"ALICEPROBE up\""
+/tool sniffer set file-limit=20000KiB file-name=akado-arp-15m.pcap filter-interface="wan A" filter-mac-protocol=arp filter-port=dns memory-limit=2000KiB only-headers=yes streaming-server=192.168.90.170
 /caps-man datapath add arp=proxy-arp bridge=guest-infrastructure-br client-to-client-forwarding=no name=2CapsMan-guest
 /caps-man datapath add arp=reply-only bridge=main-infrastructure-br client-to-client-forwarding=yes name=2CapsMan-private
 /caps-man configuration add channel=common-chnls-2Ghz country=russia datapath=2CapsMan-private datapath.interface-list=list-2ghz-caps-private distance=indoors guard-interval=long hw-protection-mode=rts-cts hw-retries=7 installation=indoor keepalive-frames=enabled max-sta-count=10 mode=ap multicast-helper=full name=zone-2Ghz-private rx-chains=0,1,2,3 security=private ssid="WiFi 2Ghz PRIVATE" tx-chains=0,1,2,3
