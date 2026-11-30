@@ -40,7 +40,12 @@ def main() -> int:
             ("second-chr", "ssh automation@usetheforce.io '/system identity print'", "deny"),
             ("two-in-one", "ssh automation@a.example true; ssh automation@b.example true", "deny"),
             ("first-canary", "ssh -o HostKeyAlias=capxl automation@capxl.home true", "allow"),
-            ("second-canary", "ssh -o HostKeyAlias=capxl automation@capxl.home true", "deny"),
+            ("second-canary", "ssh -o HostKeyAlias=capxl automation@capxl.home true", "allow"),
+            (
+                "two-canary",
+                "ssh -o HostKeyAlias=anna automation@anna.home true; ssh -o HostKeyAlias=anna automation@anna.home true",
+                "deny",
+            ),
         ]
         for name, command, expect in cases:
             got = run(command, gate)

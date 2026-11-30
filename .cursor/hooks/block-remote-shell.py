@@ -5,9 +5,13 @@ Canary hosts anna/capxl (automation key) are auto-allowed so an approved
 cutover session is not interrupted by per-command prompts. All other remote
 SSH/SFTP/SCP still require operator confirmation.
 
-A second remote session to the same host inside the SSH stage window is
-denied. chain-ssh-staged-control counts each new connection: 5s, 40s, 3min,
-then a 1w3d ban. The guard does not add a firewall exception on the device.
+Anna and capxl are on alist-fw-ssh-allow, so another SSH to them does not
+raise chain-ssh-staged-control. The hook allows those repeats. Still fold
+read, write and check into one ssh process.
+
+A second session to any other host inside 3 minutes is denied. There the
+chain counts each new connection: 5s, 40s, 3min, then a 1w3d ban. The guard
+does not add a firewall exception on the device.
 """
 
 import fcntl
@@ -56,15 +60,27 @@ def destinations(command: str) -> list[str]:
     return ["*remote*"]
 
 
+def is_canary(command: str) -> bool:
+    return CANARY_REMOTE.search(command) is not None
+
+
 def session_block(command: str) -> str | None:
     calls = REMOTE_COMMAND.findall(command)
     if len(calls) > 1:
+        if is_canary(command):
+            return (
+                "В одной команде несколько SSH/SFTP/SCP к anna или capxl. "
+                "Allow-list стадию не поднимает. Сложи чтение, запись и "
+                "проверку в одну сессию."
+            )
         return (
             "В одной команде несколько SSH/SFTP/SCP. "
             "Это несколько новых подключений и подъём стадии "
             "chain-ssh-staged-control. Оставь одну сессию и сложи "
             "чтение, запись и проверку в неё."
         )
+    if is_canary(command):
+        return None
     now = time.time()
     hosts = destinations(command)
     with open(GATE_FILE, "a+", encoding="utf-8") as gate:
