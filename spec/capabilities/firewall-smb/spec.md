@@ -1,47 +1,57 @@
 # firewall-smb
 
-Политика SMB filter на `anna`: input только TCP **445** через
-`chain-smb-control`; без NetBIOS allow и без forward
+Политика SMB filter на anna: input только TCP 445 внутри
+`chain-router-services-lan`, без NetBIOS allow и без forward
 `chain-smb-staged-control`.
 
 ## Requirements
 
-### Requirement: Input SMB только TCP 445 через chain-smb-control
+### Requirement: Input SMB только TCP 445 в chain-router-services-lan
 
-На `anna` входящий доступ к `/ip smb` принимается только через jump-цепочку
-`chain-smb-control` (простая схема, постфикс `*-control`): TCP **445**,
-источник из `alist-fw-smb-allow`. Accept на NetBIOS 137–139 в input
-отсутствуют.
+На anna входящий доступ к `/ip smb` принимается только accept внутри
+`chain-router-services-lan`: TCP 445,
+`in-interface=!guest-infrastructure-br`. Адреса источника нет. Списка
+`alist-fw-smb-allow` нет. Цепочки `chain-smb-control` нет. Accept на
+NetBIOS 137–139 в input отсутствуют. Comment —
+`smb clients to server (w/o guest)`.
 
-#### Scenario: Jump и accept 445
+#### Scenario: Accept 445 в зонтике
 
-- WHEN пакет `input` `tcp` с `dst-port=445` и `src-address-list=alist-fw-smb-allow`
-- THEN срабатывает jump в `chain-smb-control`
-- AND правило цепочки делает `accept`
-- AND comment accept в духе `clients to smb`, не `Accept SMB server`
+- WHEN пакет уже в `chain-router-services-lan`, протокол `tcp`,
+  `dst-port=445` и вход не `guest-infrastructure-br`
+- THEN правило делает `accept`
+- AND comment равен `smb clients to server (w/o guest)`
+
+#### Scenario: Нет отдельной SMB-цепочки
+
+- WHEN проверяют filter на anna
+- THEN нет правил с `chain=chain-smb-control`
+- AND нет jump с `jump-target=chain-smb-control`
 
 #### Scenario: Нет NetBIOS allow в input
 
 - WHEN смотрят filter input на anna
-- THEN нет `action=accept` с `dst-port` 137–139 для SMB allow-list
+- THEN нет `action=accept` с `dst-port` 137–139 для SMB
 - AND new к 137–139 без другого accept уходит к финальному input drop
 
-#### Scenario: Непрерывный блок chain-smb-control
+#### Scenario: Список адресов снят
 
-- WHEN смотрят полный `/ip firewall filter print`
-- THEN правила `chain=chain-smb-control` идут подряд: после jump из input —
-  тело — return, без вкрапления чужой цепочки
+- WHEN смотрят address-list на anna
+- THEN списка `alist-fw-smb-allow` нет
 
 ### Requirement: Имена control vs staged-control
 
-Новые custom-цепочки filter на anna для простой политики получают постфикс
-`*-control`; для ступенчатых проверок — `*-staged-control`.
+Новые custom-цепочки filter на anna для простой политики получают
+постфикс `*-control`. Для ступенчатых проверок — `*-staged-control`.
+Сервис, чей accept лежит в `chain-router-services-lan`, отдельную
+цепочку `*-control` не получает.
 
-#### Scenario: Имя SMB input-цепочки
+#### Scenario: SMB без своей цепочки
 
-- WHEN на anna есть input jump-цепочка для `/ip smb`
-- THEN её имя — `chain-smb-control`, не `chain-smb` и не
-  `chain-smb-staged-control`
+- WHEN на anna есть accept `/ip smb`
+- THEN он стоит в `chain-router-services-lan`
+- AND имя `chain-smb-control` не используется
+- AND имя `chain-smb-staged-control` не используется
 
 ### Requirement: Нет chain-smb-staged-control на anna
 

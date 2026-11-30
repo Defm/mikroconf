@@ -1,8 +1,9 @@
 # firewall-input-services
 
-Входящие сервисы router input на `anna`: точечные jump-цепочки вместо
-каталога common-ports; ограничение интерфейсов/источника; непрерывная
-раскладка правил одной цепочки.
+Входящие сервисы router input на anna: DHCP, NTP, DNS UDP/53, DNS TCP/53,
+mDNS UDP/5353, reverse-proxy :443, SMB :445, SNMP и www-ssl :4443 внутри
+`chain-router-services-lan`.
+Каталога common-ports нет. Порт 80 принимается только с `lo`.
 
 ## Requirements
 
@@ -17,38 +18,129 @@
 - THEN правила с `chain=chain-self-common-ports` отсутствуют
 - AND jump с `jump-target=chain-self-common-ports` отсутствует
 
-### Requirement: DHCP через chain-dhcp-server
+### Requirement: Сервисы input в chain-router-services-lan
 
-Входящий DHCP к серверу anna принимается только через jump-цепочку
-`chain-dhcp-server`, ограниченную интерфейсами
-`list-router-input-services`, без нового address-list и без knock.
+На anna DHCP, NTP, DNS UDP/53, DNS TCP/53, mDNS UDP/5353,
+reverse-proxy :443, SMB :445, SNMP и www-ssl :4443 принимаются внутри
+`chain-router-services-lan`. Jump из `input` ограничен
+`in-interface-list=list-router-input-services`. Конец цепочки —
+return. Отдельных jump-цепочек этих сервисов нет. У DNS и mDNS нет
+`in-interface=!guest-infrastructure-br` и нет address-list.
 
-#### Scenario: Jump DHCP
+#### Scenario: Jump с сервисных bridge
 
-- WHEN пакет `input` `udp` с `dst-port` 67 или 68
-- THEN срабатывает jump в `chain-dhcp-server`
+- WHEN пакет `input` приходит с интерфейса из `list-router-input-services`
+- THEN срабатывает jump в `chain-router-services-lan`
+- AND пакет с `wan A` в эту цепочку не входит
 
-#### Scenario: Accept на сервисных bridge
+#### Scenario: Матчер сервиса
 
-- WHEN пакет уже в `chain-dhcp-server` и `in-interface-list=list-router-input-services`
-- THEN правило цепочки делает `accept`
-- AND WAN не входит в `list-router-input-services`
+- WHEN пакет уже в `chain-router-services-lan`
+- THEN DHCP и NTP принимаются без второго `in-interface-list`
+- AND DNS принимается с `dst-port=53` по UDP и по TCP, mDNS
+  принимается с `dst-port=5353` по UDP, без исключения гостя и без
+  address-list
+- AND SNMP принимается только с `dst-port=161` и
+  `in-interface=!guest-infrastructure-br`
+- AND tcp/443, tcp/445 и tcp/4443 принимаются только с
+  `in-interface=!guest-infrastructure-br`
+- AND пакет с `guest-infrastructure-br` совпадает с accept DNS и mDNS
+- AND пакет с `guest-infrastructure-br` не совпадает с SNMP, tcp/443,
+  tcp/445 и tcp/4443
+- AND пакет без своего accept доходит до return
 
-### Requirement: NTP через chain-ntp-server
+#### Scenario: Прежних цепочек нет
 
-Входящий NTP к серверу anna принимается только через jump-цепочку
-`chain-ntp-server`, ограниченную теми же интерфейсами
-`list-router-input-services`, без нового address-list и без knock.
+- WHEN проверяют filter на anna
+- THEN нет правил и jump для `chain-dhcp-server`, `chain-ntp-server`,
+  `chain-reverse-proxy` и `chain-smb-control`
 
-#### Scenario: Jump NTP
+### Requirement: Порт 80 только с lo
 
-- WHEN пакет `input` `udp` с `dst-port=123`
-- THEN срабатывает jump в `chain-ntp-server`
+На anna нет прежних accept «Self fetch requests» и WEB. Единственный
+accept tcp/80 стоит в `chain-router-services-loop` и требует
+`in-interface=lo`. Jump в эту цепочку тоже только с `in-interface=lo`.
+Comment accept — `Self-services over SNI via reverse-proxy`. Comment
+jump — `Jump to router loop services`. Comment return —
+`Return from chain-router-services-loop`. Имени
+`chain-router-services-local` нет. С мостов новый tcp/80 доходит до
+`#DROP UNKNOWN (INPUT)`. Блок непрерывен и стоит между цепочкой SSH
+и цепочкой Winbox: сразу перед jump — passthrough forward comment
+`DUMMY3`, сразу после return — passthrough forward comment `DUMMY4`.
+Финальный drop input к блоку не примыкает.
 
-#### Scenario: Accept на сервисных bridge
+#### Scenario: Оба старых accept сняты
 
-- WHEN пакет уже в `chain-ntp-server` и `in-interface-list=list-router-input-services`
-- THEN правило цепочки делает `accept`
+- WHEN смотрят filter input на anna
+- THEN нет правила «Self fetch requests» и нет accept WEB с портом 80
+- AND accept `dst-port=80` есть только в `chain-router-services-loop`
+- AND у этого accept `in-interface=lo`
+- AND comment этого accept — `Self-services over SNI via reverse-proxy`
+- AND новый tcp/80 с моста доходит до `#DROP UNKNOWN (INPUT)`
+
+#### Scenario: Блок между SSH и Winbox
+
+- WHEN смотрят полный список filter
+- THEN сразу после jump в `chain-router-services-loop` идут accept
+  и return этой цепочки
+- AND между jump и телом нет правила другой цепочки
+- AND сразу перед jump стоит passthrough forward comment `DUMMY3`
+- AND сразу после return стоит passthrough forward comment `DUMMY4`
+- AND следующее правило input после блока — jump Winbox
+- AND финальный drop input к блоку не примыкает
+- AND правил с именем `chain-router-services-local` нет
+
+#### Scenario: Путь после переноса в середину
+
+- WHEN сравнивают путь до переноса блока в середину и после
+- THEN tcp/80 с `lo` принимает accept этой цепочки
+- AND прочий input с `lo` после return попадает на jump Winbox
+- AND input не с `lo` этот jump пропускает
+- AND tcp/80 с моста доходит до `#DROP UNKNOWN (INPUT)`
+
+### Requirement: Нет chain-router-services-wan
+
+На anna нет цепочки `chain-router-services-wan` и jump в неё.
+
+#### Scenario: WAN-зонтик снят
+
+- WHEN проверяют filter на anna
+- THEN правила с `chain=chain-router-services-wan` отсутствуют
+- AND jump с `jump-target=chain-router-services-wan` отсутствует
+
+### Requirement: WebFig через reverse-proxy
+
+WebFig anna открывается как `https://webfig.anna.home` через
+`/ip reverse-proxy` на бэкенд `192.168.90.1:80` с сертификатом
+`C.anna.proxy@CHR`. Внутренний HTTP принимается только с `lo`.
+Прямой tcp/4443 принимается в `chain-router-services-lan`, кроме
+`guest-infrastructure-br`.
+
+#### Scenario: Запись SNI
+
+- WHEN смотрят `/ip reverse-proxy` на anna
+- THEN есть запись `sni=webfig.anna.home`, адрес `192.168.90.1`, порт 80
+- AND сертификат записи — `C.anna.proxy@CHR`
+- AND comment записи — `https://webfig.anna.home`
+
+#### Scenario: Внутренняя нога
+
+- WHEN reverse-proxy открывает `192.168.90.1:80`
+- THEN пакет входит с `lo` и принимается в `chain-router-services-loop`
+- AND jump в эту цепочку не совпадает с мостами списка
+  `list-router-input-services`
+
+#### Scenario: Клиент с основной LAN
+
+- WHEN клиент из `192.168.90.0/24` открывает `https://webfig.anna.home`
+- THEN соединение не отбрасывается `#DROP UNKNOWN (INPUT)` на :443
+- AND прежние SNI victoria, netro, metrics, wiren, sprut по-прежнему
+  принимаются тем же accept :443
+
+#### Scenario: Прямой www-ssl
+
+- WHEN tcp/4443 приходит не с `guest-infrastructure-br` и уже в зонтике
+- THEN его принимает accept www-ssl этой цепочки
 
 ### Requirement: Состав list-router-input-services
 
@@ -62,88 +154,187 @@
 - THEN в списке эти четыре bridge
 - AND `wan A` в списке отсутствует
 
+### Requirement: Нет chain-dns-amp-attack на anna
+
+На anna нет цепочки `chain-dns-amp-attack`, jump в неё, бана
+`alist-fw-dns-amp-ban` и списка `alist-fw-dns-allow`. На chr эта
+цепочка и capability `dns-amp` не меняются.
+
+#### Scenario: Amp снята
+
+- WHEN проверяют filter и address-list на anna
+- THEN нет правил `chain=chain-dns-amp-attack` и jump с
+  `jump-target=chain-dns-amp-attack`
+- AND нет записей списков `alist-fw-dns-allow` и `alist-fw-dns-amp-ban`
+- AND цепочка amp на chr на месте
+
+#### Scenario: Чужой UDP/53 без бана
+
+- WHEN UDP/53 приходит на anna с `wan A`
+- THEN источник не попадает в `alist-fw-dns-amp-ban`
+- AND пакет не принимается зонтиком `chain-router-services-lan`
+
+### Requirement: Redirect DNS с четырёх мостов
+
+На anna UDP/53 и TCP/53 с интерфейсов `list-router-input-services`
+переписываются на роутер цепочкой `chain-dns-redirect`. Jump один, без
+порта и без исключения адреса назначения. `wan A` в jump не входит.
+Блок непрерывен и стоит после правил ALICE и до jump
+`masq-docker-chain`. Выключенных redirect с прежним comment нет.
+
+#### Scenario: Чужой DNS с моста
+
+- WHEN UDP/53 или TCP/53 приходит с main, guest, docker или netinstall
+- THEN пакет входит в `chain-dns-redirect` и действие redirect
+- AND правило совпадает и когда адрес назначения уже адрес anna, и
+  когда это чужой DNS
+- AND после redirect его принимает соответствующий accept
+  `dst-port=53` в `chain-router-services-lan`
+
+#### Scenario: ALICE раньше jump
+
+- WHEN TCP/53 или UDP/53 идёт от `192.168.90.196`
+- THEN его забирает прежний dst-nat ALICE
+- AND в `chain-dns-redirect` этот пакет не входит
+
+#### Scenario: Место блока
+
+- WHEN смотрят полный список nat
+- THEN сразу после правил ALICE идут jump, redirect UDP/53, redirect
+  TCP/53 и `return` цепочки `chain-dns-redirect`
+- AND сразу после `return` остаётся jump `masq-docker-chain`
+- AND между jump и телом нет правила другой цепочки
+
 ### Requirement: Comment accept отражает клиентов к сервису
 
-Comment у `action=accept` во входящих jump-цепочках сервисов описывает
-приём **обращений клиентов к сервису** на роутере, а не «Accept \<server\>».
-Имя `chain-<сервис>-<роль>` может называть роль сервиса; comment не
-подменяет субъект.
+Comment у `action=accept` внутри `chain-router-services-lan` имеет вид
+`<service> clients to server`. Если правило не принимает гостя, comment
+заканчивается ` (w/o guest)`. Comment не говорит `Accept <service> server`.
+У обоих accept порта 53 comment один и тот же, без постфикса гостя.
+У mDNS постфикса гостя нет.
 
-#### Scenario: Новые цепочки без ложного субъекта
+#### Scenario: Accept в зонтике
 
-- WHEN добавляют accept в новую jump-цепочку сервиса (например
-  `chain-reverse-proxy`)
-- THEN comment в духе `clients to <service>` / `<service> clients`, не
-  `Accept <service> server`
-- AND на anna для DHCP/NTP: `DHCP clients to server` /
-  `NTP clients to server` (после rename 8.2)
+- WHEN смотрят accept этой цепочки
+- THEN comment равны `DHCP clients to server`, `NTP clients to server`,
+  `DNS clients to server` у UDP/53 и у TCP/53,
+  `mDNS clients to server`,
+  `SNMP clients to server (w/o guest)`,
+  `reverse-proxy clients to server (w/o guest)`,
+  `smb clients to server (w/o guest)` и
+  `www-ssl clients to server (w/o guest)`
 
-### Requirement: Reverse-proxy TCP/443 для контейнерных UI
+### Requirement: www-ssl только не с гостя
 
-Входящий HTTPS к anna для Containers over reverse-proxy принимается только
-через отдельную jump-цепочку (канон имени: `chain-reverse-proxy`), с
-`src-address` не шире `/ip service reverse-proxy available-from`
-(сейчас `192.168.90.0/24`), без возврата каталога common-ports.
+На anna tcp/4443 принимается внутри `chain-router-services-lan`
+правилом `in-interface=!guest-infrastructure-br`. Адреса источника у
+правила нет. Comment — `www-ssl clients to server (w/o guest)`.
+Правило стоит в теле цепочки перед `return`.
 
-#### Scenario: Jump и accept 443
+#### Scenario: Браузер не с гостя
 
-- WHEN пакет `input` `tcp` с `dst-port=443` и `src-address` из
-  `available-from` службы reverse-proxy
-- THEN срабатывает jump в `chain-reverse-proxy`
-- AND правило цепочки делает `accept`
-- AND источник вне `available-from` не получает accept 443 из этой цепочки
+- WHEN tcp/4443 приходит с main, docker или netinstall
+- THEN срабатывает accept в `chain-router-services-lan`
+- AND пакет с `guest-infrastructure-br` этим правилом не принимается
 
-#### Scenario: UI контейнеров по SNI
+#### Scenario: Место в блоке
 
-- WHEN клиент из `192.168.90.0/24` открывает
-  `https://victoria.anna.home`, `https://netro.anna.home`,
-  `https://metrics.anna.home`, `https://wiren.anna.home` или
-  `https://sprut.anna.home`
-- THEN соединение не отбрасывается `#DROP UNKNOWN (INPUT)` на :443
-- AND reverse-proxy может отдать бэкенд
+- WHEN смотрят полный список filter
+- THEN accept tcp/4443 стоит после jump в `chain-router-services-lan`
+  и перед `return` этой цепочки
+- AND между jump и телом нет правила другой цепочки
+
+### Requirement: Нет chain-telnet-staged-control
+
+На anna нет цепочки `chain-telnet-staged-control`, jump в неё и drop
+по `alist-fw-telnet-ban`.
+
+#### Scenario: Telnet снят
+
+- WHEN проверяют filter и address-list на anna
+- THEN нет правил этой цепочки и jump в неё
+- AND нет drop по `alist-fw-telnet-ban` на input и forward
+
+### Requirement: Нет chain-rdp-staged-control
+
+На anna нет цепочки `chain-rdp-staged-control`, jump в неё и списка
+`alist-fw-rdp-allow`.
+
+#### Scenario: RDP снят
+
+- WHEN проверяют filter и address-list на anna
+- THEN нет правил этой цепочки и jump в неё
+- AND нет записи `192.168.168.160/28` в `alist-fw-rdp-allow`
 
 ### Requirement: Непрерывный блок правил одной цепочки
 
-Правила одной custom-цепочки в `/ip firewall filter` размещаются
-последовательно, без разрыва правилами другой цепочки. Канон:
-`jump` (из caller) → тело цепочки → `return` (явный или конец цепочки).
-Непрерывность смотрят по полному `print` (позиции списка). Колонка `#` в
-`print where` / `print stats` может не совпадать с этим порядком — её не
-использовать как доказательство разрыва.
+Каждая новая или изменяемая custom-цепочка в `/ip firewall filter`
+соблюдает порядок и идёт непрерывно. Сразу после `jump` из вызывающей
+цепочки стоит тело, затем `return`. `return` стоит всегда, последним
+правилом цепочки. Accept или drop в теле, даже если он забирает всё
+оставшееся, `return` не заменяет. Между `jump` и телом
+и между правилами тела нет правил другой цепочки. Непрерывность смотрят
+по полному списку правил. Колонку `#` в `print where` / `print stats`
+не используют как доказательство разрыва. Соседства одних только правил
+тела недостаточно.
 
-#### Scenario: Блок DHCP без чужих правил внутри
+#### Scenario: Jump и тело подряд
+
+- WHEN цепочка новая или изменение меняет её состав
+- THEN в полном списке filter сразу после `jump` идут правила этой цепочки
+- AND между `jump` и первым правилом тела нет правила другой цепочки
+- AND между правилами тела нет правила другой цепочки
+- AND тело заканчивается `return`
+
+#### Scenario: Вставка в середину списка
+
+- WHEN добавляют новую цепочку
+- THEN её `jump` и тело стоят в том месте списка, где этот трафик должен
+  встретить `jump`
+- AND блок не дописан в конец filter после финальных drop
+- AND вставка не разрезает уже существующую цепочку: блок не стоит между
+  чужим `jump` и его телом и не внутри чужого тела
+
+#### Scenario: Путь до и после вставки
+
+- WHEN цепочку вставили или изменили её состав
+- THEN названо, какое правило принимало затронутый трафик до изменения и
+  какое принимает после
+- AND проверены правила непосредственно перед блоком и сразу после него
+
+#### Scenario: Блок LAN-зонтика
 
 - WHEN смотрят полный `print` filter на anna
-- THEN все правила с `chain=chain-dhcp-server` идут подряд одним блоком
+- THEN все правила с `chain=chain-router-services-lan` идут подряд
 - AND между ними нет правил с другим `chain=`
-- AND из `input` есть jump в эту цепочку, тело завершается return/концом
+- AND из `input` есть jump в эту цепочку, тело завершается return
 
-#### Scenario: Блок NTP без чужих правил внутри
+#### Scenario: Блок Winbox
 
 - WHEN смотрят полный `print` filter на anna
-- THEN все правила с `chain=chain-ntp-server` идут подряд одним блоком
+- THEN все правила с `chain=chain-winbox-staged-control` идут подряд
 - AND между ними нет правил с другим `chain=`
-- AND из `input` есть jump в эту цепочку, тело завершается return/концом
+- AND jump из `input` ограничен `tcp` и `dst-port=8291`
 
 ### Requirement: Бдительные и длительные тесты смежников после снятия каталога
 
-После удаления `chain-self-common-ports` обязательны бдительные и длительные
-тесты смежников: разовый smoke и повторная проверка после периода обычной
-эксплуатации, плюс просмотр drop-лога. Нужные сервисы живы; трафик
-упразднённого каталога либо покрыт точечными цепочками, либо ожидаемо
-отбрасывается.
+После изменения input-сервисов anna обязательны разовый smoke и просмотр
+drop-лога. Живы DHCP, NTP, DNS UDP/53 и TCP/53, mDNS UDP/5353, SSH,
+Winbox, SMB, VPN, CAP/OSPF и HTTPS :443. Tcp/80 на роутер и tcp/8888
+ожидаемо отбрасываются. UDP/53 с `wan A` не банится цепочкой amp.
 
-#### Scenario: Smoke сразу после выката
+#### Scenario: Smoke после выката
 
-- WHEN завершён выкат без common-ports
-- THEN проверяют DHCP, NTP, DNS, SSH, Winbox, SMB, proxy, VPN, CAP/OSPF
-  по чеклисту изменения
+- WHEN завершён выкат этого изменения
+- THEN проверяют DHCP, NTP, DNS, SSH, Winbox, SMB, VPN, CAP/OSPF,
+  прежние SNI :443 и `https://webfig.anna.home`
+- AND новый tcp/80 на роутер и tcp/8888 не принимаются
+- AND UDP/53 и TCP/53 с четырёх мостов не отбрасываются
+  `#DROP UNKNOWN (INPUT)`
 
 #### Scenario: Длительное наблюдение
 
-- WHEN прошли контрольные точки T+1 ч и T+24 ч после выката (или удлинённый
-  срок по решению оператора)
-- THEN повторно проходят чеклист смежников и критерии pass/fail из proposal
-  (lease renew, рост counters DHCP/NTP, доступ смежников)
-- AND просматривают `#DROP UNKNOWN (INPUT)` за весь период на массовые drop
-  нужных LAN-сервисов
+- WHEN оператор назначает контрольную точку после выката
+- THEN повторно смотрят смежников из smoke
+- AND в `#DROP UNKNOWN (INPUT)` нет массовых drop нужных LAN-сервисов
+  DHCP, NTP, DNS, mDNS, SMB, :443 и Winbox с allow-list
