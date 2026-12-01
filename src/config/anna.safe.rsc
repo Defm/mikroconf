@@ -1,4 +1,4 @@
-# 2026-12-01 10:08:39 by RouterOS 7.25.1
+# 2026-12-01 10:34:40 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -585,8 +585,8 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        3w4d15:29:27  \
-    \nTime:        2026-12-01 10:00:12  \
+    \nUptime:        3w4d15:59:27  \
+    \nTime:        2026-12-01 10:30:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -6053,11 +6053,11 @@
 /ip arp add address=192.168.80.2 comment="byeDpi(wire)" interface=docker-infrastructure-br mac-address=48:01:92:49:E4:C5
 /ip arp add address=192.168.80.160 comment="victoria(docker)" interface=docker-infrastructure-br mac-address=44:D9:9B:83:FB:91
 /ip arp add address=192.168.90.222 comment="clicbot(wireless)" interface=main-infrastructure-br mac-address=B8:2D:28:0A:39:0E
-/ip arp add address=10.20.225.166 comment="static WAN" disabled=yes interface="wan A" mac-address=20:CF:30:DE:7B:2A
 /ip arp add address=192.168.90.195 comment="Alice3(wireless)" interface=main-infrastructure-br mac-address=60:3D:61:6B:B7:B4
 /ip arp add address=192.168.90.194 comment="AliceMidi(wireless)" interface=main-infrastructure-br mac-address=AC:BA:C0:78:80:C6
 /ip arp add address=192.168.90.200 comment="AlxATV(wireless)" interface=main-infrastructure-br mac-address=90:DD:5D:C8:46:AB
 /ip arp add address=192.168.90.90 comment=ElviraAsus interface=main-infrastructure-br mac-address=C8:CB:9E:B1:2E:E3
+/ip arp add address=192.168.80.166 comment="netronome(docker)" interface=docker-infrastructure-br mac-address=1C:07:AE:7C:99:BE
 /ip dhcp-client add allow-reconfigure=yes comment="wan via akado edge router" dhcp-options=clientid_duid,clientid,hostname interface="wan A" name=akado use-peer-dns=no use-peer-ntp=no
 /ip dhcp-server add authoritative=after-2sec-delay interface=main-infrastructure-br lease-time=1d name=main-dhcp-server use-reconfigure=yes
 /ip dhcp-server add add-arp=yes address-pool=pool-guest authoritative=after-2sec-delay interface=guest-infrastructure-br lease-script=":global globalLeaseBound;\r\
