@@ -1,4 +1,4 @@
-# 2026-12-01 10:34:40 by RouterOS 7.25.1
+# 2026-12-01 12:48:13 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -585,8 +585,8 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        3w4d15:59:27  \
-    \nTime:        2026-12-01 10:30:12  \
+    \nUptime:        3w4d18:09:27  \
+    \nTime:        2026-12-01 12:40:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -6149,8 +6149,10 @@
 /ip dhcp-server lease add address=192.168.98.90 block-access=yes comment="ElviraAsus(blocked)" mac-address=C8:CB:9E:B1:2E:E3 server=guest-dhcp-server
 /ip dhcp-server matcher add address-pool=pool-vendor code=60 matching-type=exact name=vendor-mikrotik-caps server=main-dhcp-server value=mikrotik-cap
 /ip dns set address-list-extra-time=30s allow-remote-requests=yes cache-max-ttl=1d cache-size=40000KiB doh-max-concurrent-queries=100 doh-max-server-connections=20 max-concurrent-queries=200 max-concurrent-tcp-sessions=30 mdns-repeat-ifaces=main-infrastructure-br query-server-timeout=3s servers=217.10.36.5 use-doh-server=https://8.8.8.8/dns-query verify-doh-cert=yes
-/ip firewall filter add action=drop chain=input comment="Drop Invalid Connections (HIGH PRIORITY RULE)" connection-state=invalid in-interface-list=list-drop-invalid-connections log=yes log-prefix="#DROP INVLD(input)"
-/ip firewall filter add action=drop chain=forward comment="Drop Invalid Connections (HIGH PRIORITY RULE)" connection-state=invalid dst-address-list=!alist-fw-vpn-subnets log=yes log-prefix="#DROP INVLD(forward)"
+/ip firewall filter add action=jump chain=input comment=chain-drop-invalid connection-state=invalid in-interface-list=list-drop-invalid-connections jump-target=chain-drop-invalid
+/ip firewall filter add action=jump chain=forward comment=chain-drop-invalid connection-state=invalid in-interface-list=list-drop-invalid-connections jump-target=chain-drop-invalid
+/ip firewall filter add action=drop chain=chain-drop-invalid comment=chain-drop-invalid log=yes log-prefix="#DROP INVLD"
+/ip firewall filter add action=return chain=chain-drop-invalid comment="Return from chain-drop-invalid"
 /ip firewall filter add action=accept chain=forward comment="Accept Related or Established Connections (HIGH PRIORITY RULE)" connection-state=established,related
 /ip firewall filter add action=accept chain=input comment="OSPF neighbouring allow" protocol=ospf
 /ip firewall filter add action=accept chain=input comment="Allow mikrotik self-discovery" dst-address-type=broadcast dst-port=5678 protocol=udp
