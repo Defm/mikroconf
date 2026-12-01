@@ -1,4 +1,4 @@
-# 2026-11-27 14:10:52 by RouterOS 7.25.1
+# 2026-12-01 21:13:05 by RouterOS 7.25.1
 # software id = 59DY-JI10
 #
 # model = RBcAPGi-5acD2nD
@@ -75,8 +75,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     192.168.90.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        3w19:13:00  \
-    \nTime:        2026-11-27 14:03:04  \
+    \nUptime:        3w5d02:23:00  \
+    \nTime:        2026-12-01 21:13:04  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -2204,6 +2204,7 @@ set [ find default=yes ] advertise-dns=yes
 /system logging add action=VictoriaRemoteLog topics=l2tp,!packet,!debug,!raw,!info
 /system logging add action=NetinstallOnscreenLog topics=netinstall
 /system logging add action=VictoriaRemoteLog topics=caps
+/system logging add action=VictoriaRemoteLog topics=wireless
 /tool bandwidth-server set authenticate=no
 /tool e-mail set from=defm.kopcap@gmail.com port=587 server=smtp.gmail.com tls=yes user=defm.kopcap@gmail.com
 /tool graphing resource add
