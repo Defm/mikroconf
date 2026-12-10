@@ -1,4 +1,4 @@
-# 2026-12-10 13:56:08 by RouterOS 7.25.1
+# 2026-12-10 14:08:42 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -598,8 +598,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        4w3d02:19:36  \
-    \nTime:        2026-12-10 13:50:13  \
+    \nUptime:        4w3d02:29:36  \
+    \nTime:        2026-12-10 14:00:13  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
