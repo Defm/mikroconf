@@ -18,6 +18,9 @@ bin/*
 !bin/README.md
 !src/config/README.md
 
+# Local internal documentation
+/doc/internal/
+
 # Local configuration
 .env
 .env.*
