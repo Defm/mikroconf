@@ -1,4 +1,4 @@
-# 2026-12-11 21:13:06 by RouterOS 7.25.1
+# 2026-12-15 11:36:31 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -8,6 +8,7 @@
 /container config set layer-dir=/docker/layers memory-high=768.0MiB registry-url=https://registry-1.docker.io tmpdir=/docker/pulls
 /container envs add key=CADDY_INT_PORT list=CADDY_ENVS value=4430
 /container envs add key=CADDY_MAIN_PORT list=CADDY_ENVS value=1443
+/container envs add key=CADDY_WEB_PORT list=CADDY_ENVS value=2443
 /container envs add key=DOMAIN list=CADDY_ENVS value=usetheforce.io
 /container envs add key=INTERNAL_DOMAIN list=CADDY_ENVS value=internal.chr.home
 /container envs add key=COMMIT_ON_START list=GITWATCH_ENVS value=true
@@ -160,6 +161,8 @@
 /ip firewall address-list add address=185.13.148.14 list=alist-nat-external-ip
 /ip firewall address-list add address=10.255.255.1 comment="Self lo" list=alist-fw-ssh-allow
 /ip firewall address-list add address=193.187.110.160 list=alist-fw-ssh-ban
+/ip firewall address-list add address=hcy086pz6xz.sn.mynetname.net comment=Home-Anna list=alist-fw-ssh-allow
+/ip firewall address-list add address=172.17.0.0/28 comment="path-B: no SNAT HAP->docker so PROXY peer is HAP" list=alist-nat-preserve-wan-ip
 /ip firewall service-port set ftp disabled=yes
 /ip firewall service-port set tftp disabled=yes
 /ip firewall service-port set h323 disabled=yes
@@ -200,7 +203,7 @@
 /interface wireguard add disabled=yes listen-port=65114 mtu=1420 name=wg-to-capax
 /container add check-certificate=no cmd=/etc/telemt/config.toml comment="MTProto telegram proxy" dns=192.168.97.1 envlists=TELEMT_ENVS healthcheck-cmd=CMD,/app/telemt,healthcheck,/etc/telemt/config.toml,--mode,liveness healthcheck-status="good, output: " hostname=telemt interface=veth-telemt layer-dir=/docker/layers logging=yes memory-high=256.0MiB mountlists=TELEMT_VOLUMES name=telemt remote-image=ghcr.io/telemt/telemt:3.5.17 root-dir=/docker/runs/telemt start-on-boot=yes user=0:0 workdir=/tmp
 /container add check-certificate=no comment="MTProto telegram proxy web panel" dns=192.168.97.1 hostname=telemt-webui interface=veth-telemt-webui layer-dir=/docker/layers logging=yes memory-high=256.0MiB mountlists=TELEMT_WEBUI_VOLUMES name=telemt-webui remote-image=ghcr.io/amirotin/telemt_panel:1.0.0-rc.4 root-dir=/docker/runs/telemt-webui start-on-boot=yes
-/container add check-certificate=no comment="Caddy web server and reverse proxy" dns=192.168.97.1 envlists=CADDY_ENVS hostname=caddy interface=veth-caddy layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=CADDY_VOLUMES name=caddy remote-image=caddy:latest root-dir=/docker/runs/caddy start-on-boot=yes user=0:0 workdir=/srv
+/container add check-certificate=no comment="Caddy web server and reverse proxy" dns=192.168.97.1 envlists=CADDY_ENVS hostname=caddy interface=veth-caddy layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=CADDY_VOLUMES name=caddy remote-image=alexandzors/caddy:latest-l4 root-dir=/docker/runs/caddy start-on-boot=yes user=0:0 workdir=/srv
 /container add check-certificate=no comment=HAproxy dns=192.168.97.1 envlists=HAPROXY_ENVS hostname=haproxy interface=veth-haproxy layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=HAPROXY_VOLUMES name=haproxy remote-image=haproxy:latest root-dir=/docker/runs/haproxy start-on-boot=yes user=0:0 workdir=/var/lib/haproxy
 /container add cmd="-config=/etc/glider/glider.conf" comment="Global forward-proxy" dns=1.1.1.1 interface=veth-glider layer-dir=/docker/layers logging=yes memory-high=64.0MiB memory-max=128.0MiB mountlists=GLIDER_VOLUMES name=glider remote-image=nadoo/glider:latest root-dir=/docker/depl/glider start-on-boot=yes user=0:0
 /container add check-certificate=no comment="gitwatch autocommit utility" dns=192.168.97.1 envlists=GITWATCH_ENVS hostname=gitwatch interface=veth-gitwatch layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=GITWATCH_VOLUMES name=gitwatch remote-image=ghcr.io/gitwatch/gitwatch:latest root-dir=/docker/depl/gitwatch start-on-boot=yes user=0:0
@@ -291,9 +294,9 @@ set [ find default=yes ] advertise-dns=yes
 /ip firewall filter add action=jump chain=forward comment="GLIDER IPv4 source hook" jump-target=glider-guard src-address=172.17.0.6
 /ip firewall filter add action=jump chain=forward comment="GLIDER IPv4 destination hook" dst-address=172.17.0.6 jump-target=glider-guard
 /ip firewall filter add action=drop chain=input comment="GLIDER router services deny" src-address=172.17.0.6
-/ip firewall filter add action=accept chain=input comment="CADDY INP" log-prefix="~~CADDY INP" port=443,4430,1443 protocol=tcp
-/ip firewall filter add action=accept chain=forward comment="CADDY FWD" log-prefix="~~CADDY FWD" port=443,4430,1443 protocol=tcp
-/ip firewall filter add action=accept chain=output comment="CADDY OUT" log-prefix="~CADDY OUT" port=443,4430,1443 protocol=tcp
+/ip firewall filter add action=accept chain=input comment="CADDY INP" log-prefix="~~CADDY INP" port=443,4430,1443,2443 protocol=tcp
+/ip firewall filter add action=accept chain=forward comment="CADDY FWD" log-prefix="~~CADDY FWD" port=443,4430,1443,2443 protocol=tcp
+/ip firewall filter add action=accept chain=output comment="CADDY OUT" log-prefix="~CADDY OUT" port=443,4430,1443,2443 protocol=tcp
 /ip firewall filter add action=accept chain=input comment="WG roadwarrior" dst-port=65114 protocol=udp
 /ip firewall filter add action=accept chain=output comment="Telemt proxy Accept" port=443 protocol=tcp
 /ip firewall filter add action=accept chain=output log=yes log-prefix=SYSLOG port=514 protocol=udp
@@ -596,12 +599,12 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        4w4d09:39:36  \
-    \nTime:        2026-12-11 21:10:12  \
+    \nUptime:        5w23:59:36  \
+    \nTime:        2026-12-15 11:30:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
-    \nAnna:        46.39.51.219  \
+    \nAnna:        46.39.51.193  \
     \nClock:        synchronized  \
     \n * routeros  \
     \n * container  \
