@@ -1,4 +1,4 @@
-# 2026-12-15 14:30:06 by RouterOS 7.25.1
+# 2026-12-15 15:08:28 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -213,9 +213,7 @@
 /container add check-certificate=no comment=HAproxy dns=192.168.97.1 envlists=HAPROXY_ENVS hostname=haproxy interface=veth-haproxy layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=HAPROXY_VOLUMES name=haproxy remote-image=haproxy:latest root-dir=/docker/runs/haproxy start-on-boot=yes user=0:0 workdir=/var/lib/haproxy
 /container add cmd="-config=/etc/glider/glider.conf" comment="Global forward-proxy" dns=1.1.1.1 interface=veth-glider layer-dir=/docker/layers logging=yes memory-high=64.0MiB memory-max=128.0MiB mountlists=GLIDER_VOLUMES name=glider remote-image=nadoo/glider:latest root-dir=/docker/depl/glider start-on-boot=yes user=0:0
 /container add check-certificate=no comment="gitwatch autocommit utility" dns=192.168.97.1 envlists=GITWATCH_ENVS hostname=gitwatch interface=veth-gitwatch layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=GITWATCH_VOLUMES name=gitwatch remote-image=ghcr.io/gitwatch/gitwatch:latest root-dir=/docker/depl/gitwatch start-on-boot=yes user=0:0
-/container
-# exited with status 255: execvp /etc/3proxy/3proxy.cfg: Permission denied
-add cmd=/etc/3proxy/3proxy.cfg comment="HTTPS forward-proxy multiuser" dns=1.1.1.1 hostname=3proxy interface=veth-3proxy layer-dir=/docker/layers logging=yes memory-high=64.0MiB memory-max=128.0MiB mountlists=3PROXY_VOLUMES name=3proxy remote-image=3proxy/3proxy:1.0.5 root-dir=/docker/depl/3proxy user=0:0 workdir=/tmp
+/container add comment="HTTPS forward-proxy multiuser" dns=1.1.1.1 hostname=3proxy interface=veth-3proxy layer-dir=/docker/layers logging=yes memory-high=64.0MiB memory-max=128.0MiB mountlists=3PROXY_VOLUMES name=3proxy remote-image=3proxy/3proxy:1.0.5 root-dir=/docker/depl/3proxy user=0:0 workdir=/tmp
 /app set cinny firewall-redirects=8094:80:tcp:web
 /app set goaway container-command-lines=goaway:none:docker.io/pommee/goaway:latest
 /app set hermes-agent network-outgoing-access=no
@@ -303,6 +301,15 @@ set [ find default=yes ] advertise-dns=yes
 /ip firewall filter add action=jump chain=forward comment="GLIDER IPv4 source hook" jump-target=glider-guard src-address=172.17.0.6
 /ip firewall filter add action=jump chain=forward comment="GLIDER IPv4 destination hook" dst-address=172.17.0.6 jump-target=glider-guard
 /ip firewall filter add action=drop chain=input comment="GLIDER router services deny" src-address=172.17.0.6
+/ip firewall filter add action=return chain=chain-3proxy-guard comment="3proxy return"
+/ip firewall filter add action=accept chain=chain-3proxy-guard comment="3proxy https egress" dst-address-list=!glider-denied dst-port=443 protocol=tcp src-address-list=alist-fw-3proxy
+/ip firewall filter add action=accept chain=chain-3proxy-guard comment="3proxy dns tcp" dst-address-list=alist-fw-3proxy-dns dst-port=53 protocol=tcp src-address-list=alist-fw-3proxy
+/ip firewall filter add action=accept chain=chain-3proxy-guard comment="3proxy dns udp" dst-address-list=alist-fw-3proxy-dns dst-port=53 protocol=udp src-address-list=alist-fw-3proxy
+/ip firewall filter add action=accept chain=chain-3proxy-guard comment="3proxy from haproxy 8443" dst-address-list=alist-fw-3proxy dst-port=8443 protocol=tcp src-address-list=alist-fw-haproxy
+/ip firewall filter add action=accept chain=chain-3proxy-guard comment="3proxy established" connection-state=established,related
+/ip firewall filter add action=jump chain=input comment="3proxy jump input" jump-target=chain-3proxy-guard src-address-list=alist-fw-3proxy
+/ip firewall filter add action=jump chain=forward comment="3proxy jump dst" dst-address-list=alist-fw-3proxy jump-target=chain-3proxy-guard
+/ip firewall filter add action=jump chain=forward comment="3proxy jump src" jump-target=chain-3proxy-guard src-address-list=alist-fw-3proxy
 /ip firewall filter add action=accept chain=input comment="CADDY INP" log-prefix="~~CADDY INP" port=443,4430,1443,2443 protocol=tcp src-address-list=!alist-fw-3proxy
 /ip firewall filter add action=accept chain=forward comment="CADDY FWD" dst-address-list=!alist-fw-3proxy log-prefix="~~CADDY FWD" port=443,4430,1443,2443 protocol=tcp src-address-list=!alist-fw-3proxy
 /ip firewall filter add action=accept chain=output comment="CADDY OUT" log-prefix="~CADDY OUT" port=443,4430,1443,2443 protocol=tcp
@@ -566,6 +573,8 @@ set [ find default=yes ] advertise-dns=yes
 /ip firewall mangle add action=return chain=loopback-detect-chain-set-pmark comment=loopback-detect-chain-set-pmark
 /ip firewall mangle add action=mark-connection chain=input comment="Mark IPsec" ipsec-policy=in,ipsec new-connection-mark=ipsec
 /ip firewall mangle add action=mark-connection chain=output comment="Mark IPsec" ipsec-policy=out,ipsec new-connection-mark=ipsec
+/ip firewall mangle add action=mark-routing chain=prerouting comment="3proxy mark-routing src" new-routing-mark=main passthrough=no src-address-list=alist-fw-3proxy
+/ip firewall mangle add action=mark-routing chain=prerouting comment="3proxy mark-routing dst" dst-address-list=alist-fw-3proxy new-routing-mark=main passthrough=no
 /ip firewall mangle add action=mark-routing chain=prerouting comment="GLIDER direct backend destination" dst-address=172.17.0.6 new-routing-mark=main passthrough=no
 /ip firewall mangle add action=mark-routing chain=prerouting comment="GLIDER direct WAN source" new-routing-mark=main passthrough=no src-address=172.17.0.6
 /ip firewall mangle add action=mark-routing chain=prerouting comment="VPN Sites" dst-address-list=alist-mangle-vpn-tunneled-sites log-prefix="#VPN ROUTE MARK" new-routing-mark=rmark-vpn-redirect passthrough=no
@@ -608,8 +617,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        5w1d02:49:36  \
-    \nTime:        2026-12-15 14:20:12  \
+    \nUptime:        5w1d03:29:36  \
+    \nTime:        2026-12-15 15:00:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -3421,6 +3430,7 @@ set [ find default=yes ] advertise-dns=yes
 /system logging add action=VictoriaRemoteSyslog prefix=gitwatch regex="^.*gitwatch.*\$" topics=container
 /system logging add action=VictoriaRemoteSyslog prefix=telemt regex="^.*telemt.*\$" topics=container
 /system logging add action=REBOOTDiskLog regex="^.*reboot.*\$"
+/system logging add action=VictoriaRemoteSyslog prefix=3proxy regex="^.*3proxy.*\$" topics=container
 /tool bandwidth-server set authenticate=no enabled=no
 /tool e-mail set from=defm.kopcap@gmail.com port=587 server=smtp.gmail.com tls=starttls user=defm.kopcap@gmail.com
 /tool netwatch add disabled=no down-script=":global NetwatchHostName \"mikrouter.home\";\
