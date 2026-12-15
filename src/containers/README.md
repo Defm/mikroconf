@@ -5,34 +5,97 @@
 Содержимое, кроме этого README, игнорируется Git: в файлах бывают
 секреты.
 
-## Именование
+## Принцип имён
 
-- `<service>file.live` — основной конфиг сервиса;
-- `gitwatchenvs.live` — у gitwatch нет конфиг-файла, только env
-  (`GITWATCH_ENVS` на CHR);
-- `caddy-ca.crt.live` — публичный CA Caddy при необходимости сверки;
-- приватные ключи и PEM с ключом сюда не класть без явной нужды.
+1. App-конфиг сервиса на диске называется `<service>file.live`
+   (например `caddyfile.live`, `haproxyfile.live`, `gliderfile.live`,
+   `telemtfile.live`, `telemt-webuifile.live`).
+2. Basename локального снимка в `src/containers/` и файла на хосте CHR
+   совпадают один в один. Второго «канонического» имени на хосте нет
+   (`Caddyfile`, `haproxy.cfg`, `config.toml` как единственный источник
+   истины не оставляют).
+3. Исключения:
+   - `gitwatchenvs.live` — у gitwatch нет app-файла; снимок сверки с
+     `GITWATCH_ENVS`;
+   - `caddy-ca.crt.live` — публичный CA при необходимости сверки, не
+     app-конфиг контейнера;
+   - приватные ключи и PEM с ключом сюда не класть без явной нужды.
+4. Контейнер Hermes упразднён: `hermesfile.live` может лежать на диске,
+   но в приёмку края не входит.
 
-## Снимок для приёмки 017 (край WEB / вариант A)
+## Принцип маппинга CHR → контейнер
 
-Обязательные файлы после стадии WEB:
+Один файл на хосте CHR с basename `*.live` доходит до процесса так:
 
-| Файл | Источник на CHR |
+1. Предпочтительно: каталог хоста монтируют в каталог конфига внутри
+   контейнера, а `cmd`/`entrypoint` указывает на тот же basename
+   (например хост `…/caddy_setup/caddyfile.live` → mount →
+   `/etc/caddy/caddyfile.live` и `--config` на этот путь).
+2. Если бинарь жёстко ждёт фиксированное внутреннее имя (пример:
+   telemt-webui → `/etc/telemt-panel/config.toml`), допустим
+   **file-mount**: `src=…/<service>file.live` → `dst=/ожидаемый/путь`.
+   На хосте файл всё равно `*.live`; внутреннее имя — только сторона
+   контейнера.
+3. Значения, которые нельзя или не нужно держать в файле (FQDN, ACME
+   email, SNI-хосты), задают через `…_ENVS` на CHR; в локальном снимке
+   Caddy/HAP — плейсхолдеры `{$VAR}` / `${VAR}`.
+
+Актуальная карта путей — ниже. Меняя mount или `cmd`, обновляй и карту,
+и снимок `src/config/*.safe.rsc` после `doBackup`.
+
+## Карта путей
+
+| Локальный файл | Хост на CHR | В контейнере / cmd |
+|---|---|---|
+| `caddyfile.live` | `/docker/runs/caddy/caddy_setup/caddyfile.live` | `--config /etc/caddy/caddyfile.live` (dir mount → `/etc/caddy`) |
+| `haproxyfile.live` | `/docker/runs/haproxy/haproxyfile.live` | `-f /usr/local/etc/haproxy/haproxyfile.live` |
+| `gliderfile.live` | `/docker/runs/Glider/gliderfile.live` | `-config=/etc/glider/gliderfile.live` |
+| `telemtfile.live` | `/docker/runs/telemt/telemtfile.live` | `cmd` и healthcheck: `/etc/telemt/telemtfile.live` |
+| `telemt-webuifile.live` | `/docker/runs/telemt-webui/telemt-webuifile.live` | file-mount → `/etc/telemt-panel/config.toml` |
+| `hermesfile.live` | `/docker/runs/hermes1/hermesfile.live` | вне приёмки (Hermes упразднён) |
+| `gitwatchenvs.live` | нет app-файла | сверка с `/container/envs` list=`GITWATCH_ENVS` |
+
+Дополнительно при сверке CA: `caddy-ca.crt.live`.
+
+## Env Caddy / HAP (плейсхолдеры в конфигах)
+
+Помимо портов и `DOMAIN` / `INTERNAL_DOMAIN` / `HA_LOG_LEVEL`:
+
+- `CADDY_ENVS`: `ACME_EMAIL`, `WEB_HOST`, `PROXY_HOST`;
+- `HAPROXY_ENVS`: `WEB_HOST`, `PROXY_HOST`, `WWW_HOST`, `WEBUI_HOST`,
+  `HERMES_HOST`, `RELAY_HOST`.
+
+PEM для HAP L7 WEB: `…/haproxy/certs/<WEB_HOST>.pem` (имя = значение
+env).
+
+## Снимок для приёмки края (вариант A)
+
+Обязательные файлы:
+
+| Файл | Назначение |
 |---|---|
-| `haproxyfile.live` | `/docker/runs/haproxy/haproxy.cfg` |
-| `telemtfile.live` | `/docker/runs/telemt/config.toml` |
-| `caddyfile.live` | `/docker/runs/caddy/caddy_setup/Caddyfile` |
-| `gliderfile.live` | `/docker/runs/Glider/glider.conf` |
+| `haproxyfile.live` | HAP SNI / L7 WEB |
+| `telemtfile.live` | telemt toml |
+| `caddyfile.live` | Caddy |
+| `gliderfile.live` | Glider |
 
-Смежные (полный контур контейнеров, не секрет спецификации):
+Смежные:
 
-| Файл | Источник |
+| Файл | Назначение |
 |---|---|
-| `telemt-webuifile.live` | `/docker/runs/telemt-webui/webui.toml` |
-| `hermesfile.live` | `/docker/runs/hermes1/config.yaml` |
-| `gitwatchenvs.live` | `/container/envs` list=`GITWATCH_ENVS` |
+| `telemt-webuifile.live` | панель telemt |
+| `hermesfile.live` | Hermes (вне приёмки) |
+| `gitwatchenvs.live` | env gitwatch |
 
 Маркеры варианта A в снимке (без вывода секретов): в HAP —
 `BACK_go_l4loop`, `accept-proxy`, `BACK_telemt_web`; в telemt —
 `web_client_ip_source = "x_forwarded_for"`, peer HAP в
-`web_trusted_proxy_cidrs`.
+`web_trusted_proxy_cidrs`. Backend SNI proxy в 019 остаётся Glider
+(переключение на 3proxy — изменение 018).
+
+## Сверка локального с CHR
+
+После выката или правки на устройстве содержимое локального `*.live`
+считают актуальным только после явной сверки (SFTP get + checksum) или
+повторной заливки в одну сторону. Правки только на CHR без обратного
+снимка в `src/containers/` — расхождение.

@@ -135,12 +135,52 @@ web.telegram.org WEB не умеют.
 - AND валидный `GET /?bridge=…` получает HTML bridge, а не local
   `404` с `Cache-Control: no-store` и телом `not found`
 
+### Requirement: Имена app-конфигов контейнеров совпадают с `*.live`
+
+App-конфиг сервиса на диске именуют `<service>file.live`. Basename
+локального снимка в `src/containers/` и файла на хосте CHR совпадают;
+второго канонического имени на хосте нет. На CHR это касается caddy,
+haproxy, glider, telemt и telemt-webui (`caddyfile.live`,
+`haproxyfile.live`, `gliderfile.live`, `telemtfile.live`,
+`telemt-webuifile.live`).
+
+Маппинг хост → контейнер: предпочтительно dir-mount каталога конфига
+и `cmd`/`entrypoint` на тот же basename внутри mount; если бинарь
+ждёт фиксированное внутреннее имя — file-mount `src=…/*.live` →
+`dst=/ожидаемый/путь`, при этом на хосте файл остаётся `*.live`.
+Плейсхолдеры Caddy/HAP закрывают через `CADDY_ENVS` / `HAPROXY_ENVS`.
+Контейнер Hermes упразднён: `hermesfile.live` и живой hermes в
+приёмку не входят. Сервис без app-файла (gitwatch) фиксируют только
+env-снимком. Карта путей — в `src/containers/README.md`.
+
+#### Scenario: Basename на хосте после выката
+
+- WHEN смотрят mounts и `cmd` контейнеров caddy, haproxy, glider,
+  telemt и telemt-webui в снимке CHR
+- THEN для каждого из этих app-конфигов на хосте есть файл с
+  basename `*.live`
+- AND контейнер читает его через dir-mount+`cmd` на тот же basename
+  либо через file-mount на фиксированный внутренний путь
+- AND README `src/containers/` согласован с этими путями
+- AND отсутствие контейнера hermes не нарушает требование
+
+#### Scenario: Env под плейсхолдеры Caddy и HAP
+
+- WHEN на CHR заданы `CADDY_ENVS` и `HAPROXY_ENVS` для плейсхолдеров
+  локальных `caddyfile.live` / `haproxyfile.live`
+- THEN в списках есть `ACME_EMAIL`, `WEB_HOST`, `PROXY_HOST` и хосты
+  SNI HAP (`WWW_HOST`, `WEBUI_HOST`, `HERMES_HOST`, `RELAY_HOST`)
+- AND контейнеры caddy и haproxy в состоянии running без ошибки
+  разбора конфига
+
 ### Requirement: Снимок конфигов края для приёмки
 
 После стадии WEB оператор держит локальный снимок действующих
 конфигов края в `src/containers/` (вне Git, кроме `README.md`):
-минимум HAProxy, telemt, Caddy, glider как `*file.live`. Вариант A
-(HAP L7 для SNI `go`): в снимке HAP есть loop `send-proxy-v2` /
+минимум HAProxy, telemt, Caddy, glider как `*file.live`. Имена
+локальных снимков совпадают с basename файлов на CHR (см. требование
+«Имена app-конфигов контейнеров совпадают с `*.live`»). Вариант A
+(HAP L7 для SNI WEB-хоста): в снимке HAP есть loop `send-proxy-v2` /
 `accept-proxy` и backend telemt WEB; в telemt —
 `web_client_ip_source = "x_forwarded_for"` и trusted с пиром HAP.
 Сервис без app-конфига (gitwatch) фиксируют env-снимком, не
@@ -153,6 +193,7 @@ web.telegram.org WEB не умеют.
   `telemtfile.live`, `caddyfile.live`, `gliderfile.live`
 - AND маркеры варианта A в HAP и telemt снимках совпадают с
   действующим краем
+- AND basename каждого из этих файлов совпадает с файлом на CHR
 
 ### Requirement: Наблюдение и приёмка WEB-режима
 
