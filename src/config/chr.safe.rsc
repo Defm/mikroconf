@@ -1,4 +1,4 @@
-# 2026-12-15 11:36:31 by RouterOS 7.25.1
+# 2026-12-15 14:30:06 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -32,6 +32,8 @@
 /container envs add key=HERMES_DASHBOARD_PORT list=HERMES_ENVS value=9119
 /container envs add key=HERMES_DASHBOARD_TUI list=HERMES_ENVS value=1
 /container envs add comment="debug, info, error, warn, trace, off" key=RUST_LOG list=TELEMT_ENVS value=error
+/container mounts add dst=/etc/3proxy list=3PROXY_VOLUMES mode=ro src=/docker/runs/3proxy
+/container mounts add dst=/certs list=3PROXY_VOLUMES mode=ro src=/docker/runs/caddy/caddy_data/caddy/certificates/acme-v02.api.letsencrypt.org-directory/proxy.usetheforce.io
 /container mounts add dst=/srv list=CADDY_VOLUMES mode=ro src=/docker/runs/caddy/caddy_site
 /container mounts add dst=/data list=CADDY_VOLUMES src=/docker/runs/caddy/caddy_data
 /container mounts add dst=/config list=CADDY_VOLUMES src=/docker/runs/caddy/caddy_config
@@ -163,6 +165,9 @@
 /ip firewall address-list add address=193.187.110.160 list=alist-fw-ssh-ban
 /ip firewall address-list add address=hcy086pz6xz.sn.mynetname.net comment=Home-Anna list=alist-fw-ssh-allow
 /ip firewall address-list add address=172.17.0.0/28 comment="path-B: no SNAT HAP->docker so PROXY peer is HAP" list=alist-nat-preserve-wan-ip
+/ip firewall address-list add address=172.17.0.8 comment="3proxy veth" list=alist-fw-3proxy
+/ip firewall address-list add address=192.168.97.4 comment="haproxy veth for 3proxy" list=alist-fw-haproxy
+/ip firewall address-list add address=1.1.1.1 comment="3proxy dns" list=alist-fw-3proxy-dns
 /ip firewall service-port set ftp disabled=yes
 /ip firewall service-port set tftp disabled=yes
 /ip firewall service-port set h323 disabled=yes
@@ -194,6 +199,7 @@
 /interface l2tp-server add disabled=yes name=rw-alx user=vpn-user-alx
 /interface l2tp-server add name=tunnel-anna user=vpn-remote-anna
 /interface l2tp-server add disabled=yes name=tunnel-mikrotik user=vpn-remote-mic
+/interface veth add address=172.17.0.8/28 comment="3proxy dedicated" container-mac-address=56:A9:CF:46:B2:BE dhcp=no gateway=172.17.0.1 gateway6="" mac-address=56:A9:CF:46:B2:BD name=veth-3proxy
 /interface veth add address=172.17.0.4/28 container-mac-address=22:35:59:47:36:AD dhcp=no gateway=172.17.0.1 gateway6="" mac-address=22:35:59:47:36:AC name=veth-caddy
 /interface veth add address=172.17.0.5/28 container-mac-address=12:A7:68:6A:F3:73 dhcp=no gateway=172.17.0.1 gateway6="" mac-address=12:A7:68:6A:F3:72 name=veth-gitwatch
 /interface veth add address=172.17.0.6/28 comment="GLIDER shared bridge" container-mac-address=16:24:E8:03:D8:02 dhcp=no gateway=172.17.0.1 gateway6="" mac-address=16:24:E8:03:D8:01 name=veth-glider
@@ -207,6 +213,9 @@
 /container add check-certificate=no comment=HAproxy dns=192.168.97.1 envlists=HAPROXY_ENVS hostname=haproxy interface=veth-haproxy layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=HAPROXY_VOLUMES name=haproxy remote-image=haproxy:latest root-dir=/docker/runs/haproxy start-on-boot=yes user=0:0 workdir=/var/lib/haproxy
 /container add cmd="-config=/etc/glider/glider.conf" comment="Global forward-proxy" dns=1.1.1.1 interface=veth-glider layer-dir=/docker/layers logging=yes memory-high=64.0MiB memory-max=128.0MiB mountlists=GLIDER_VOLUMES name=glider remote-image=nadoo/glider:latest root-dir=/docker/depl/glider start-on-boot=yes user=0:0
 /container add check-certificate=no comment="gitwatch autocommit utility" dns=192.168.97.1 envlists=GITWATCH_ENVS hostname=gitwatch interface=veth-gitwatch layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=GITWATCH_VOLUMES name=gitwatch remote-image=ghcr.io/gitwatch/gitwatch:latest root-dir=/docker/depl/gitwatch start-on-boot=yes user=0:0
+/container
+# exited with status 255: execvp /etc/3proxy/3proxy.cfg: Permission denied
+add cmd=/etc/3proxy/3proxy.cfg comment="HTTPS forward-proxy multiuser" dns=1.1.1.1 hostname=3proxy interface=veth-3proxy layer-dir=/docker/layers logging=yes memory-high=64.0MiB memory-max=128.0MiB mountlists=3PROXY_VOLUMES name=3proxy remote-image=3proxy/3proxy:1.0.5 root-dir=/docker/depl/3proxy user=0:0 workdir=/tmp
 /app set cinny firewall-redirects=8094:80:tcp:web
 /app set goaway container-command-lines=goaway:none:docker.io/pommee/goaway:latest
 /app set hermes-agent network-outgoing-access=no
@@ -294,17 +303,17 @@ set [ find default=yes ] advertise-dns=yes
 /ip firewall filter add action=jump chain=forward comment="GLIDER IPv4 source hook" jump-target=glider-guard src-address=172.17.0.6
 /ip firewall filter add action=jump chain=forward comment="GLIDER IPv4 destination hook" dst-address=172.17.0.6 jump-target=glider-guard
 /ip firewall filter add action=drop chain=input comment="GLIDER router services deny" src-address=172.17.0.6
-/ip firewall filter add action=accept chain=input comment="CADDY INP" log-prefix="~~CADDY INP" port=443,4430,1443,2443 protocol=tcp
-/ip firewall filter add action=accept chain=forward comment="CADDY FWD" log-prefix="~~CADDY FWD" port=443,4430,1443,2443 protocol=tcp
+/ip firewall filter add action=accept chain=input comment="CADDY INP" log-prefix="~~CADDY INP" port=443,4430,1443,2443 protocol=tcp src-address-list=!alist-fw-3proxy
+/ip firewall filter add action=accept chain=forward comment="CADDY FWD" dst-address-list=!alist-fw-3proxy log-prefix="~~CADDY FWD" port=443,4430,1443,2443 protocol=tcp src-address-list=!alist-fw-3proxy
 /ip firewall filter add action=accept chain=output comment="CADDY OUT" log-prefix="~CADDY OUT" port=443,4430,1443,2443 protocol=tcp
-/ip firewall filter add action=accept chain=input comment="WG roadwarrior" dst-port=65114 protocol=udp
+/ip firewall filter add action=accept chain=input comment="WG roadwarrior" dst-port=65114 protocol=udp src-address-list=!alist-fw-3proxy
 /ip firewall filter add action=accept chain=output comment="Telemt proxy Accept" port=443 protocol=tcp
 /ip firewall filter add action=accept chain=output log=yes log-prefix=SYSLOG port=514 protocol=udp
 /ip firewall filter add action=log chain=input protocol=ipsec-esp
 /ip firewall filter add action=log chain=forward dst-port=22 log=yes log-prefix=--SSH-5022 protocol=tcp src-port=""
-/ip firewall filter add action=accept chain=input comment="Allow NTP server" connection-state="" log=yes log-prefix=~~NTP port=123 protocol=udp
+/ip firewall filter add action=accept chain=input comment="Allow NTP server" connection-state="" log=yes log-prefix=~~NTP port=123 protocol=udp src-address-list=!alist-fw-3proxy
 /ip firewall filter add action=accept chain=output comment="Allow NTP server" connection-state="" log=yes log-prefix=~~NTP port=123 protocol=udp
-/ip firewall filter add action=accept chain=input comment=WINBOX port=8291 protocol=tcp
+/ip firewall filter add action=accept chain=input comment=WINBOX port=8291 protocol=tcp src-address-list=!alist-fw-3proxy
 /ip firewall filter add action=drop chain=input comment="Drop Invalid Connections (HIGH PRIORIRY RULE)" connection-state=invalid in-interface-list=list-drop-invalid-connections
 /ip firewall filter add action=drop chain=forward comment="Drop Invalid Connections (HIGH PRIORIRY RULE)" connection-state=invalid dst-address-list=!alist-fw-vpn-subnets
 /ip firewall filter add action=jump chain=input comment="Jump to KNOCK Chain" dst-port=30004,30005,30006 jump-target=chain-knock-staged-control protocol=tcp
@@ -533,7 +542,7 @@ set [ find default=yes ] advertise-dns=yes
 /ip firewall filter add action=accept chain=input comment="TCP/UDP ports necessary for SMB" dst-port=137-138 log-prefix=~~~SMB protocol=udp src-address-list=alist-fw-smb-allow
 /ip firewall filter add action=accept chain=input comment="TCP/UDP ports necessary for SMB" dst-port=137,139 log-prefix=~~~SMB protocol=tcp src-address-list=alist-fw-smb-allow
 /ip firewall filter add action=accept chain=input comment="Accept Related or Established Connections" connection-state=established,related log-prefix="#ACCEPTED UNKNOWN (INPUT)"
-/ip firewall filter add action=accept chain=forward comment="Accept New Connections" connection-state=new log-prefix="#ACCEPTED UNKNOWN (FWD)"
+/ip firewall filter add action=accept chain=forward comment="Accept New Connections" connection-state=new dst-address-list=!alist-fw-3proxy log-prefix="#ACCEPTED UNKNOWN (FWD)" src-address-list=!alist-fw-3proxy
 /ip firewall filter add action=passthrough chain=forward comment=DUMMY8 log-prefix=~~~DUMMY8 src-address-list=alist-fw-empty-dummy
 /ip firewall filter add action=drop chain=forward comment="WAN static-routes intruders not DSTNATed drop" connection-nat-state=dstnat connection-state=new in-interface=wan log=yes log-prefix="#DROP UNKNOWN (FWD/no DSTN)"
 /ip firewall filter add action=drop chain=forward comment="Drop all other LAN Traffic" log=yes log-prefix="#DROP UNKNOWN (FWD)"
@@ -599,8 +608,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        5w23:59:36  \
-    \nTime:        2026-12-15 11:30:12  \
+    \nUptime:        5w1d02:49:36  \
+    \nTime:        2026-12-15 14:20:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -3433,4 +3442,5 @@ set [ find default=yes ] advertise-dns=yes
 /interface bridge port add bridge=docker-infrastructure-br interface=veth-caddy trusted=yes
 /interface bridge port add bridge=main-infrastructure-br interface=veth-haproxy trusted=yes
 /interface bridge port add bridge=docker-infrastructure-br comment="GLIDER shared bridge" interface=veth-glider
+/interface bridge port add bridge=docker-infrastructure-br comment="3proxy dedicated" interface=veth-3proxy trusted=yes
 /ip traffic-flow set cache-entries=64k interfaces=wan
