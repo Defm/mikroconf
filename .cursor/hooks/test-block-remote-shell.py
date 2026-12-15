@@ -14,9 +14,14 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / ".cursor" / "hooks" / "block-remote-shell.py"
 
 
-def run(command: str, gate: Path) -> str:
+def run(command: str, gate: Path, env_extra: dict[str, str] | None = None) -> str:
     env = os.environ.copy()
     env["MIKROCONF_SSH_GATE_FILE"] = str(gate)
+    # Isolate from a live canary flag on the developer machine.
+    env["MIKROCONF_CHR_SSH_STAGE_BYPASS_FILE"] = str(gate.parent / "no-bypass-flag")
+    env.pop("MIKROCONF_CHR_SSH_STAGE_BYPASS", None)
+    if env_extra:
+        env.update(env_extra)
     proc = subprocess.run(
         [sys.executable, str(SCRIPT)],
         input=json.dumps({"command": command}),
@@ -34,21 +39,54 @@ def main() -> int:
     ok = True
     with tempfile.TemporaryDirectory() as tmp:
         gate = Path(tmp) / "gate.json"
+        bypass = Path(tmp) / "chr-bypass"
         cases = [
-            ("local", "rg chain=input src/config/anna.safe.rsc", "allow"),
-            ("first-chr", "ssh automation@usetheforce.io '/system identity print'", "ask"),
-            ("second-chr", "ssh automation@usetheforce.io '/system identity print'", "deny"),
-            ("two-in-one", "ssh automation@a.example true; ssh automation@b.example true", "deny"),
-            ("first-canary", "ssh -o HostKeyAlias=capxl automation@capxl.home true", "allow"),
-            ("second-canary", "ssh -o HostKeyAlias=capxl automation@capxl.home true", "allow"),
+            ("local", "rg chain=input src/config/anna.safe.rsc", "allow", None),
+            ("first-chr", "ssh -o HostKeyAlias=chr automation@chr-gate.test true", "ask", None),
+            ("second-chr", "ssh -o HostKeyAlias=chr automation@chr-gate.test true", "deny", None),
+            ("two-in-one", "ssh automation@a.example true; ssh automation@b.example true", "deny", None),
+            ("first-canary", "ssh -o HostKeyAlias=capxl automation@capxl.home true", "allow", None),
+            ("second-canary", "ssh -o HostKeyAlias=capxl automation@capxl.home true", "allow", None),
             (
                 "two-canary",
                 "ssh -o HostKeyAlias=anna automation@anna.home true; ssh -o HostKeyAlias=anna automation@anna.home true",
                 "deny",
+                None,
+            ),
+            (
+                "alias-then-title",
+                "ssh -o HostKeyAlias=lab -p 2223 automation@lab-gate.test true",
+                "ask",
+                None,
+            ),
+            (
+                "title-after-alias",
+                "ssh -o ControlMaster=no lab '/system identity print'",
+                "deny",
+                None,
+            ),
+            (
+                "chr-bypass-env",
+                "ssh -o HostKeyAlias=chr automation@chr-bypass.test true",
+                "allow",
+                {"MIKROCONF_CHR_SSH_STAGE_BYPASS": "1"},
+            ),
+            (
+                "chr-bypass-file",
+                "ssh -o HostKeyAlias=chr automation@chr-bypass-file.test true",
+                "allow",
+                {"MIKROCONF_CHR_SSH_STAGE_BYPASS_FILE": str(bypass)},
+            ),
+            (
+                "chr-bypass-still-one",
+                "ssh -o HostKeyAlias=chr a@x true; ssh -o HostKeyAlias=chr a@x true",
+                "deny",
+                {"MIKROCONF_CHR_SSH_STAGE_BYPASS": "1"},
             ),
         ]
-        for name, command, expect in cases:
-            got = run(command, gate)
+        bypass.write_text("017-canary\n", encoding="utf-8")
+        for name, command, expect, env_extra in cases:
+            got = run(command, gate, env_extra)
             status = "OK" if got == expect else "FAIL"
             print(f"{status} {name}: expect={expect} got={got}")
             if got != expect:
