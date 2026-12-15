@@ -3,7 +3,7 @@
 Agent-maintained behavior rules for this project. Write this file only through
 the `/evolve` command with per-entry user approval.
 
-Last /evolve run: 2026-11-26
+Last /evolve run: 2026-12-10
 
 ## Active rules
 
@@ -11,6 +11,7 @@ Last /evolve run: 2026-11-26
 |----|---------|-------------------|
 | R-001 | Pre-send ritual | Ритуал ответов по ограничениям USER-RULES.md |
 | R-002 | `/sdd-archive` | Архив SDD mikroconf |
+| R-003 | SSH/SFTP/SCP session | Одна SSH-сессия mikroconf |
 
 ### R-001 — Apply the USER-RULES ritual before acting (2026-11-10)
 
@@ -53,5 +54,33 @@ Last /evolve run: 2026-11-26
   byte-identical to the archive.
 - **Refines:** `USER-RULES.md → Архив SDD mikroconf`;
   `.cursor/skills/sdd-archive/SKILL.md`; `.cursor/rules/sdd.mdc`.
+
+### R-003 — One SSH session is one ssh process (2026-12-10)
+
+- **Rule:** Treat one SSH/SFTP/SCP session as exactly one `ssh`, `sftp`,
+  or `scp` process. Fold read, write, and verification into that process.
+  Always pass `-o HostKeyAlias=<inventory title>`. Do not open ControlMaster
+  or `ssh -fN` and then extra clients on ControlPath. Multiplex is not the
+  same session for USER-RULES or the session hook. Do not spend a
+  staged-control host's session on a separate live recon when the operator
+  already approved a packed write. Do not describe a hook deny or a single
+  new TCP as `alist-fw-ssh-ban`: the first new TCP is `alist-fw-ssh-stage1`
+  for 5s then accept; ban is the fourth new TCP; a hook deny is a local
+  3-minute process lock. If a second process is blocked or a session drops,
+  stop and ask; do not retry within the 3-minute window and do not add a
+  firewall bypass.
+- **Scope:** Every SSH, SFTP, or SCP to a mikroconf device, especially
+  hosts outside `alist-fw-ssh-allow` where `chain-ssh-staged-control`
+  counts new TCP.
+- **Evidence:** On 2026-12-10, during CHR telemt apply, the operator
+  approved packed 3.1+3.2+doBackup in one session. The agent opened
+  ControlMaster and then two more `ssh` processes; the hook blocked the
+  third. The operator required that one session means all work in one
+  session, then ran `/evolve`. The same day the operator rejected leaving
+  ban-versus-stage1 wording and HostKeyAlias versus `user@host` keying
+  outside the rule.
+- **Refines:** `USER-RULES.md → Одна SSH-сессия mikroconf`;
+  `USER-RULES.md → Подключение к устройствам mikroconf`;
+  `.cursor/hooks/block-remote-shell.py`; `.cursor/rules/safety.mdc`.
 
 ## Superseded
