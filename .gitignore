@@ -18,6 +18,10 @@ bin/*
 !bin/README.md
 !src/config/README.md
 
+# Live container configs pulled from devices (may contain secrets)
+/src/containers/*
+!/src/containers/README.md
+
 # Local internal documentation
 /doc/internal/
 
