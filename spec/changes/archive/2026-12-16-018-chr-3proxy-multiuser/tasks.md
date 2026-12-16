@@ -54,8 +54,14 @@
   и прочие, найденные по полному списку). Матчер исключения —
   `alist-fw-3proxy`. Финальные drop не дублировать в теле цепочки.
   Проверка: полный filter; путь пакета 3proxy→`glider-denied`,
-  3proxy→TCP/80, 3proxy→input роутера доходит до финального drop.
+  3proxy→TCP/80, 3proxy→input роутера (не `:22`/`:2223`) доходит до
+  финального drop. Jump SSH не сужают.
   Требует подтверждения: запись filter на CHR.
+  Факт: CADDY/WINBOX/NTP/WG, `Self fetch`, jump LAN-сервисов и jump
+  `chain-self-common-ports` сужены `!alist-fw-3proxy`. Отдельного drop
+  `3proxy router services deny` нет. Хвост input доходит до
+  `#DROP UNKNOWN (INPUT)`, кроме `:22`/`:2223` в
+  `chain-ssh-staged-control`. Оператор 2026-12-16 принял этот нюанс.
 
 - [x] 3.3 Два mangle prerouting `mark-routing` `main` `passthrough=no`
   по источнику и назначению `alist-fw-3proxy`, сразу перед первым
@@ -65,23 +71,29 @@
 
 ## 4. HAProxy и приёмка трафика
 
-- [ ] 4.1 Добавить backend на `172.17.0.8:8443` без `send-proxy`.
+- [x] 4.1 Добавить backend на `172.17.0.8:8443` без `send-proxy`.
   Публичный `use_backend` для `proxy.usetheforce.io` пока оставить на
   Glider.
   Проверка: `haproxy -c` в контейнере; фрагмент конфига.
   Требует подтверждения: запись HAProxy на CHR.
+  Факт: backend `BACK_3proxy`, `server 3proxy.chr.home:8443` без
+  `send-proxy`; публичный SNI уже на 3proxy (шаг 4.3 сделан раньше 4.2).
 
-- [ ] 4.2 До переключения SNI: 407 без пароля, отказ неверному паролю,
+- [x] 4.2 До переключения SNI: 407 без пароля, отказ неверному паролю,
   CONNECT 200 с верным, отказ на внутренние адреса из `glider-denied`
   и на TCP/80. Пароль в чат и Git не писать.
   Проверка: `curl` с Mac, без `--insecure` / `--proxy-insecure`.
   Требует подтверждения: живые запросы.
+  Факт: 407 без пароля и с неверным; example.com — HTML 200; RFC1918 —
+  CONNECT 403 ACL; `curl -N` stream/3 — три чанка без буфера.
 
-- [ ] 4.3 Переключить SNI `proxy.usetheforce.io` на 3proxy. Повторить
+- [x] 4.3 Переключить SNI `proxy.usetheforce.io` на 3proxy. Повторить
   auth и `curl -N` на потоковый URL с Mac. `start-on-boot=yes` только
   после этого. Glider не удалять.
   Проверка: диагности Cursor/curl с Mac; контейнеры в снимке.
   Требует подтверждения: запись HAProxy и контейнера.
+  Факт: `use_backend BACK_3proxy`; контейнер `start-on-boot=yes`;
+  Glider в снимке на месте.
 
 ## 5. Логи
 
@@ -92,12 +104,12 @@
 
 ## 6. Снимок
 
-- [ ] 6.1 После записей на CHR — `/system script run doBackup`, дождаться
+- [x] 6.1 После записей на CHR — `/system script run doBackup`, дождаться
   снимка в `_autobranch`, забрать `git pull` или `git merge`, сверить
   `chr.safe.rsc` с критериями. Агент файл снимка сам не пишет.
   Проверка: diff снимка и критериев; `git diff --check` по `spec/`.
   Требует подтверждения: `doBackup` на CHR.
 
-- [ ] 6.2 Снять `/tmp/mikroconf-chr-ssh-stage-bypass`. Не оставлять
+- [x] 6.2 Снять `/tmp/mikroconf-chr-ssh-stage-bypass`. Не оставлять
   обход хук-лага после приёмки записи.
   Проверка: файла флага нет.

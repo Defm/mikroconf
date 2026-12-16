@@ -165,9 +165,16 @@ jump Glider).
   службами роутера.
 
 Полный список accept сверяют по filter на apply: в design не
-выдумывают правила, которых нет в снимке. После сужения хвост
-доходит до финального drop `#DROP UNKNOWN (FWD)` /
-`#DROP UNKNOWN (INPUT)`.
+выдумывают правила, которых нет в снимке. Именованных CADDY/WINBOX/NTP/WG
+недостаточно: `docker-infrastructure-br` входит в
+`list-FW-allow-router-services-LAN`, дальше безусловные `Self fetch`
+и jump в `chain-self-common-ports`. Их тоже сужают
+`src-address-list=!alist-fw-3proxy`. Отдельный drop
+`3proxy router services deny` не ставят. Хвост forward после `return`
+доходит до `#DROP UNKNOWN (FWD)`. Хвост input доходит до
+`#DROP UNKNOWN (INPUT)`, кроме `:22`/`:2223`: jump
+`Jump to RFC SSH Chain` не сужают, первое new TCP может принять
+`Accept remaining SSH`. Оператор 2026-12-16 оставил этот нюанс.
 
 L2 bridge filter для 3proxy не добавляем.
 

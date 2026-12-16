@@ -20,11 +20,12 @@
 
 Контейнер `byedpi` отдельного правила `VictoriaRemoteSyslog` не имеет.
 
-На `chr` семь правил этого action, все с topics `container`. У `caddy`,
-`haproxy`, `hermes`, `glider`, `gitwatch` и `3proxy` prefix равен имени,
-regex равен `^.*<имя>.*$`. Контейнеры `telemt` и `telemt-webui` принимают
-одним правилом: prefix `telemt`, regex `^.*telemt.*$`. Отдельного
-правила с prefix `telemt-webui` нет.
+На `chr` шесть правил этого action, все с topics `container`. У
+`caddy`, `haproxy`, `glider`, `gitwatch` и `3proxy` prefix равен имени,
+regex равен `^.*<имя>.*$`. Контейнеры `telemt` и `telemt-webui`
+принимают одним правилом: prefix `telemt`, regex `^.*telemt.*$`.
+Отдельного правила с prefix `telemt-webui` нет. Prefix `hermes` не
+требуется: контейнер Hermes упразднён.
 
 #### Scenario: Прежние контейнеры anna
 
@@ -36,8 +37,8 @@ regex равен `^.*<имя>.*$`. Контейнеры `telemt` и `telemt-webu
 #### Scenario: Контейнеры chr
 
 - WHEN на `chr` читают правила `VictoriaRemoteSyslog`
-- THEN есть шесть правил с prefix, равным имени: `caddy`, `haproxy`,
-  `hermes`, `glider`, `gitwatch`, `3proxy`
+- THEN есть пять правил с prefix, равным имени: `caddy`, `haproxy`,
+  `glider`, `gitwatch`, `3proxy`
 - AND есть одно правило prefix `telemt`, regex `^.*telemt.*$`
 - AND отдельного правила prefix `telemt-webui` нет
 - AND `remote`, `remote-port` и `remote-log-format` action совпадают

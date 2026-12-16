@@ -1,6 +1,9 @@
-# chr-forward-proxy: дельта
+# chr-forward-proxy
 
-## ADDED Requirements
+HTTPS forward-прокси на CHR: несколько Basic Auth учёток в контейнере
+`3proxy` за HAProxy SNI `proxy.usetheforce.io`.
+
+## Requirements
 
 ### Requirement: Несколько учёток HTTPS-прокси на CHR
 
@@ -49,9 +52,12 @@
 Разрешены только: ответы `established,related`; new TCP от HAProxy на
 `172.17.0.8:8443`; DNS контейнера на `1.1.1.1:53`; исходящий TCP/443
 мимо `glider-denied`. Остальное возвращается и должно дойти до уже
-существующего финального drop. Поздние accept, которые иначе забрали бы
-этот хвост, сужены исключением `alist-fw-3proxy`. Финальный drop в теле
-цепочки не ставят.
+существующего финального drop, кроме jump в
+`chain-ssh-staged-control` на `:22`/`:2223`: эту цепочку не сужают.
+Поздние accept служб роутера, которые иначе забрали бы хвост
+(CADDY, WINBOX, NTP, WG, Self fetch, LAN-сервисы, common-ports),
+сужены исключением `alist-fw-3proxy`. Финальный drop в теле цепочки
+не ставят.
 
 #### Scenario: Непрерывный блок
 
@@ -77,11 +83,15 @@
 
 #### Scenario: Службы роутера закрыты
 
-- WHEN источник `alist-fw-3proxy` шлёт new в `input`
+- WHEN источник `alist-fw-3proxy` шлёт new в `input` не на
+  `:22`/`:2223`
 - THEN тело цепочки его не принимает
 - AND поздние accept input, включая `CADDY INP` и WINBOX, его не
   принимают
 - AND пакет доходит до финального drop input
+- AND jump `Jump to RFC SSH Chain` и тело `chain-ssh-staged-control`
+  для 3proxy не сужают: new TCP на `:22`/`:2223` может принять
+  `Accept remaining SSH`
 
 ### Requirement: Прямой выход 3proxy в main
 
