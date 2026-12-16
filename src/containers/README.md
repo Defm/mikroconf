@@ -9,7 +9,7 @@
 
 1. App-конфиг сервиса на диске называется `<service>file.live`
    (например `caddyfile.live`, `haproxyfile.live`, `gliderfile.live`,
-   `telemtfile.live`, `telemt-webuifile.live`).
+   `telemtfile.live`). Панель telemt — исключение: файл `panel.live`.
 2. Basename локального снимка в `src/containers/` и файла на хосте CHR
    совпадают один в один. Второго «канонического» имени на хосте нет
    (`Caddyfile`, `haproxy.cfg`, `config.toml` как единственный источник
@@ -31,11 +31,10 @@
    контейнера, а `cmd`/`entrypoint` указывает на тот же basename
    (например хост `…/caddy_setup/caddyfile.live` → mount →
    `/etc/caddy/caddyfile.live` и `--config` на этот путь).
-2. Если бинарь жёстко ждёт фиксированное внутреннее имя (пример:
-   telemt-webui → `/etc/telemt-panel/config.toml`), допустим
-   **file-mount**: `src=…/<service>file.live` → `dst=/ожидаемый/путь`.
-   На хосте файл всё равно `*.live`; внутреннее имя — только сторона
-   контейнера.
+2. Если бинарь жёстко ждёт фиксированное внутреннее имя, допустим
+   **file-mount**: `src` на хосте — `*.live`, `dst` — путь, который
+   ждёт процесс. Для панели telemt внутренний путь совпадает с
+   basename: `/etc/telemt-panel/panel.live`.
 3. Значения, которые нельзя или не нужно держать в файле (FQDN, ACME
    email, SNI-хосты), задают через `…_ENVS` на CHR; в локальном снимке
    Caddy/HAP — плейсхолдеры `{$VAR}` / `${VAR}`.
@@ -50,8 +49,9 @@
 | `caddyfile.live` | `/docker/runs/caddy/caddy_setup/caddyfile.live` | `--config /etc/caddy/caddyfile.live` (dir mount → `/etc/caddy`) |
 | `haproxyfile.live` | `/docker/runs/haproxy/haproxyfile.live` | `-f /usr/local/etc/haproxy/haproxyfile.live` |
 | `gliderfile.live` | `/docker/runs/Glider/gliderfile.live` | `-config=/etc/glider/gliderfile.live` |
+| `3proxyfile.live` | `/docker/runs/3proxy/3proxyfile.live` | `cmd="3proxy /etc/3proxy/3proxyfile.live"` (dir mount → `/etc/3proxy`) |
 | `telemtfile.live` | `/docker/runs/telemt/telemtfile.live` | `cmd` и healthcheck: `/etc/telemt/telemtfile.live` |
-| `telemt-webuifile.live` | `/docker/runs/telemt-webui/telemt-webuifile.live` | file-mount → `/etc/telemt-panel/config.toml` |
+| `panel.live` | `/docker/runs/telemt-webui/panel.live` | file-mount → `/etc/telemt-panel/panel.live`; `cmd="--config /etc/telemt-panel/panel.live"` |
 | `hermesfile.live` | `/docker/runs/hermes1/hermesfile.live` | вне приёмки (Hermes упразднён) |
 | `gitwatchenvs.live` | нет app-файла | сверка с `/container/envs` list=`GITWATCH_ENVS` |
 
@@ -61,11 +61,12 @@
 
 Помимо портов и `DOMAIN` / `INTERNAL_DOMAIN` / `HA_LOG_LEVEL`:
 
-- `CADDY_ENVS`: `ACME_EMAIL`, `WEB_HOST`, `PROXY_HOST`;
-- `HAPROXY_ENVS`: `WEB_HOST`, `PROXY_HOST`, `WWW_HOST`, `WEBUI_HOST`,
-  `HERMES_HOST`, `RELAY_HOST`.
+- `CADDY_ENVS`: `ACME_EMAIL`, порты, `DOMAIN`, `INTERNAL_DOMAIN`;
+- `HAPROXY_ENVS`: `HA_LOG_LEVEL`;
+- `CHR_SNI_ENVS` (Caddy и HAP): `CHR_WEB_HOST`, `CHR_PROXY_HOST`,
+  `CHR_WWW_HOST`, `CHR_PANEL_HOST`, `CHR_RELAY_HOST`.
 
-PEM для HAP L7 WEB: `…/haproxy/certs/<WEB_HOST>.pem` (имя = значение
+PEM для HAP L7 WEB: `…/haproxy/certs/<CHR_WEB_HOST>.pem` (имя = значение
 env).
 
 ## Снимок для приёмки края (вариант A)
@@ -83,7 +84,7 @@ env).
 
 | Файл | Назначение |
 |---|---|
-| `telemt-webuifile.live` | панель telemt |
+| `panel.live` | панель telemt |
 | `hermesfile.live` | Hermes (вне приёмки) |
 | `gitwatchenvs.live` | env gitwatch |
 
