@@ -1,4 +1,4 @@
-# 2026-12-11 21:13:12 by RouterOS 7.25.1
+# 2026-12-16 21:13:10 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -99,7 +99,7 @@
 /ip dns static add cname=anna.home name=anna type=CNAME
 /ip dns static add address=192.168.90.1 match-subdomain=yes name=anna.home type=A
 /ip dns static add cname=wb.home name=wb type=CNAME
-/ip dns static add address=192.168.90.3 comment="Netwatch checkup at 18:51:04" name=wb.home type=A
+/ip dns static add address=192.168.90.3 comment="Netwatch checkup at 09:27:12" name=wb.home type=A
 /ip dns static add cname=chr.home name=chr type=CNAME
 /ip dns static add address=192.168.97.1 name=chr.home type=A
 /ip dns static add cname=mikrouter.home name=mikrouter type=CNAME
@@ -417,10 +417,10 @@
 /ip dns static add address-list=alist-mangle-byedpi-YTB comment=alist-mangle-byedpi-YTB-20260702-034500 forward-to=DOH-Google match-subdomain=yes name=r2---sn--n5pbvoj5caxu8-nboz.google type=FWD
 /ip dns static add address-list=alist-mangle-byedpi-YTB comment=alist-mangle-byedpi-YTB-20260702-034500 forward-to=DOH-Google match-subdomain=yes name=r3---sn--h557snl6.googlevideo type=FWD
 /ip dns static add address-list=alist-mangle-byedpi-YTB comment=alist-mangle-byedpi-YTB-20260912-034500 forward-to=DOH-Google match-subdomain=yes name=revanced.app type=FWD
-/ip dns static add address=46.39.51.219 name=ftpserver.org type=A
 /ip dns static add address=192.168.90.90 comment=<AUTO:DHCP:main-dhcp-server> name=El-WorkePlace.home ttl=5m type=A
 /ip dns static add address=192.168.90.70 comment=<AUTO:DHCP:main-dhcp-server> name=MINIALX.home ttl=5m type=A
 /ip dns static add address-list=alist-mangle-byedpi-YT comment="DPI Hack YT Music" forward-to=DOH-Google match-subdomain=yes name=music.youtube.com type=FWD
+/ip dns static add address=46.39.51.193 name=ftpserver.org type=A
 /ip firewall address-list add address=192.168.90.0/24 list=alist-fw-local-subnets
 /ip firewall address-list add address=192.168.90.0/24 list=alist-nat-local-subnets
 /ip firewall address-list add address=100.64.0.0/10 comment="RFC 6598 (Shared Address Space)" list=alist-fw-rfc-special
@@ -478,11 +478,11 @@
 /ip firewall address-list add address=10.103.0.0/16 list=alist-office-ovpn
 /ip firewall address-list add address=10.104.0.0/16 list=alist-office-ovpn
 /ip firewall address-list add address=192.168.90.0/24 list=alist-fw-ssh-allow
-/ip firewall address-list add address=46.39.51.219 list=alist-nat-external-ip
 /ip firewall address-list add address=192.168.90.0/24 list=alist-fw-winbox-allow
 /ip firewall address-list add address=192.168.80.0/24 list=alist-fw-winbox-allow
 /ip firewall address-list add address=192.168.168.0/24 list=alist-fw-winbox-allow
 /ip firewall address-list add address=192.168.80.0/24 comment=chain-docker-gw-transit list=alist-fw-containers
+/ip firewall address-list add address=46.39.51.193 list=alist-nat-external-ip
 /ip firewall layer7-protocol add name="resolve local" regexp=".home|[0-9]+.[0-9]+.168.192.in-addr.arpa"
 /ip firewall service-port set tftp disabled=yes
 /ip firewall service-port set h323 disabled=yes
@@ -517,6 +517,7 @@
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://sprut.anna.home ip-address=192.168.90.3 port=7777 sni=sprut.anna.home
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://netro.anna.home ip-address=192.168.80.166 port=7575 sni=netro.anna.home
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://webfig.anna.home ip-address=192.168.90.1 port=80 sni=webfig.anna.home
+/ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://hermes.anna.home ip-address=192.168.90.70 port=5002 sni=hermes.anna.home
 /ip service set ftp disabled=yes
 /ip service set telnet disabled=yes
 /ip service set reverse-proxy available-from=192.168.90.0/24 certificate=C.anna.proxy@CHR tls-version=only-1.2
@@ -585,19 +586,19 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        5w1d02:39:27  \
-    \nTime:        2026-12-11 21:10:12  \
+    \nUptime:        4d22:02:34  \
+    \nTime:        2026-12-16 21:10:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
-    \nAnna:        46.39.51.219  \
+    \nAnna:        46.39.51.193  \
     \nClock:        synchronized  \
     \n * wireless  \
-    \n * netinstall  \
+    \n * routeros  \
     \n * rose-storage  \
+    \n * netinstall  \
     \n * iot  \
     \n * container  \
-    \n * routeros  \
     \n" show-at-cli-login=yes
 /system ntp client set enabled=yes
 /system ntp server set enabled=yes
@@ -6360,7 +6361,6 @@
 /queue simple add comment=dtq,6C:1F:F7:60:69:71,NWS-046 name="TABLE(wire)(GUEST)@guest-dhcp-server (6C:1F:F7:60:69:71)" queue=default/default target=192.168.98.240/32 total-queue=default
 /queue simple add comment=dtq,C8:CB:9E:B1:2E:E3,El-WorkePlace name="ElviraAsus@main-dhcp-server (C8:CB:9E:B1:2E:E3)" queue=default/default target=192.168.90.90/32 total-queue=default
 /queue simple add comment=dtq,C8:CB:9E:B1:2E:E3, name="ElviraAsus(blocked)@guest-dhcp-server (C8:CB:9E:B1:2E:E3)" queue=default/default target=192.168.98.90/32 total-queue=default
-/queue simple add comment=dtq,4C:5F:70:97:DD:99,NWS-046 name="NWS-046@guest-dhcp-server (4C:5F:70:97:DD:99)" queue=default/default target=192.168.98.237/32 total-queue=default
 /queue tree add comment="FILE download control" name="Total Bandwidth" parent=global queue=default
 /queue tree add name=RAR packet-mark=rar-mark parent="Total Bandwidth" queue=default
 /queue tree add name=EXE packet-mark=exe-mark parent="Total Bandwidth" queue=default

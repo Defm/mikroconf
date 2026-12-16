@@ -1,4 +1,4 @@
-# 2026-12-11 21:13:06 by RouterOS 7.25.1
+# 2026-12-16 21:13:06 by RouterOS 7.25.1
 # software id = 59DY-JI10
 #
 # model = RBcAPGi-5acD2nD
@@ -12,10 +12,10 @@
 /interface wireless security-profiles set [ find default=yes ] supplicant-identity=MikroTik
 /ip cloud set ddns-enabled=yes ddns-update-interval=10m
 /ip dhcp-client option add code=60 name=classid value="'mikrotik-cap'"
-/ip dns static add address=46.39.51.219 name=ftpserver.org type=A
 /ip dns static add address=192.168.90.1 name=victoria.home type=A
+/ip dns static add address=46.39.51.193 name=ftpserver.org type=A
 /ip firewall address-list add address=109.252.162.10 list=external-ip
-/ip firewall address-list add address=46.39.51.219 list=alist-nat-external-ip
+/ip firewall address-list add address=46.39.51.193 list=alist-nat-external-ip
 /ip firewall service-port set tftp disabled=yes
 /ip firewall service-port set h323 disabled=yes
 /ip firewall service-port set sip disabled=yes
@@ -39,11 +39,11 @@
 /interface wireless
 # managed by CAPsMAN
 # channel: 2412/20/gn(17dBm), SSID: WiFi 2Ghz PRIVATE, CAPsMAN forwarding
-set [ find default-name=wlan2 ] antenna-gain=0 country=no_country_set frequency-mode=manual-txpower name="wlan 2Ghz" ssid=MikroTik station-roaming=enabled
+set [ find default-name=wlan1 ] antenna-gain=0 country=no_country_set frequency-mode=manual-txpower name="wlan 2Ghz" ssid=MikroTik station-roaming=enabled
 /interface wireless
 # managed by CAPsMAN
 # channel: 5220/20-Ce/ac/P(15dBm), SSID: WiFi 5Ghz PRIVATE, CAPsMAN forwarding
-set [ find default-name=wlan1 ] antenna-gain=0 country=no_country_set frequency-mode=manual-txpower name="wlan 5Ghz" ssid=MikroTik station-roaming=enabled
+set [ find default-name=wlan2 ] antenna-gain=0 country=no_country_set frequency-mode=manual-txpower name="wlan 5Ghz" ssid=MikroTik station-roaming=enabled
 /disk add comment=Ramdisk slot=RAM tmpfs-max-size=10000000 type=tmpfs
 /disk add disabled=yes slot=sshfs sshfs-address=185.13.148.14 sshfs-path=/REPO sshfs-port=2223 sshfs-user=automation type=sshfs
 /ip smb set domain=HNW interfaces=main-infrastructure-br
@@ -75,15 +75,15 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     192.168.90.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        5w1d02:23:01  \
-    \nTime:        2026-12-11 21:13:05  \
+    \nUptime:        4d22:05:19  \
+    \nTime:        2026-12-16 21:13:05  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
-    \nAnna:        46.39.51.219  \
+    \nAnna:        46.39.51.193  \
     \nClock:        synchronized  \
-    \n * routeros  \
     \n * wireless  \
+    \n * routeros  \
     \n" show-at-cli-login=yes
 /system ntp client set enabled=yes
 /system routerboard settings set auto-upgrade=yes
