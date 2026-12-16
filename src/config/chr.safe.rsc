@@ -1,4 +1,4 @@
-# 2026-12-16 10:26:21 by RouterOS 7.25.1
+# 2026-12-16 13:56:49 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -318,7 +318,6 @@ set [ find default=yes ] advertise-dns=yes
 /ip firewall filter add action=accept chain=chain-3proxy-guard comment="3proxy dns tcp" dst-address-list=alist-fw-3proxy-dns dst-port=53 protocol=tcp src-address-list=alist-fw-3proxy
 /ip firewall filter add action=accept chain=chain-3proxy-guard comment="3proxy https egress" dst-address-list=!glider-denied dst-port=443 protocol=tcp src-address-list=alist-fw-3proxy
 /ip firewall filter add action=return chain=chain-3proxy-guard comment="3proxy return"
-/ip firewall filter add action=drop chain=input comment="3proxy router services deny" src-address-list=alist-fw-3proxy
 /ip firewall filter add action=accept chain=input comment="CADDY INP" log-prefix="~~CADDY INP" port=443,4430,1443,2443 protocol=tcp src-address-list=!alist-fw-3proxy
 /ip firewall filter add action=accept chain=forward comment="CADDY FWD" dst-address-list=!alist-fw-3proxy log-prefix="~~CADDY FWD" port=443,4430,1443,2443 protocol=tcp src-address-list=!alist-fw-3proxy
 /ip firewall filter add action=accept chain=output comment="CADDY OUT" log-prefix="~CADDY OUT" port=443,4430,1443,2443 protocol=tcp
@@ -374,8 +373,8 @@ set [ find default=yes ] advertise-dns=yes
 /ip firewall filter add action=add-src-to-address-list address-list=alist-fw-dns-amp-block address-list-timeout=10h chain=chain-dns-amp-attack comment="Add DNS Amplification to Blacklist" port=53 protocol=udp src-address-list=!alist-fw-dns-allow
 /ip firewall filter add action=drop chain=chain-dns-amp-attack comment="Drop DNS Amplification" src-address-list=alist-fw-dns-amp-block
 /ip firewall filter add action=return chain=chain-dns-amp-attack comment="Return from DNS Amplification"
-/ip firewall filter add action=accept chain=input comment="Self fetch requests" log-prefix=WEB port=80 protocol=tcp
-/ip firewall filter add action=jump chain=input comment="Allow router services on the lan" in-interface-list=list-FW-allow-router-services-LAN jump-target=chain-router-services-lan
+/ip firewall filter add action=accept chain=input comment="Self fetch requests" log-prefix=WEB port=80 protocol=tcp src-address-list=!alist-fw-3proxy
+/ip firewall filter add action=jump chain=input comment="Allow router services on the lan" in-interface-list=list-FW-allow-router-services-LAN jump-target=chain-router-services-lan src-address-list=!alist-fw-3proxy
 /ip firewall filter add action=accept chain=chain-router-services-lan comment="Winbox (8291/TCP)" dst-port=8291 protocol=tcp
 /ip firewall filter add action=accept chain=chain-router-services-lan comment=SNMP port=161 protocol=udp
 /ip firewall filter add action=accept chain=chain-router-services-lan comment="WEB, SCEP" port=80,8888 protocol=tcp
@@ -462,7 +461,7 @@ set [ find default=yes ] advertise-dns=yes
 /ip firewall filter add action=drop chain=chain-worms-detector comment="Drop PhatBot, Agobot, Gaobot" dst-port=65506 protocol=tcp
 /ip firewall filter add action=return chain=chain-worms-detector comment="Return From Virus Chain"
 /ip firewall filter add action=passthrough chain=forward comment=DUMMY7 log-prefix=~~~DUMMY7 src-address-list=alist-fw-empty-dummy
-/ip firewall filter add action=jump chain=input comment="Jump to \"Manage Common Ports\" Chain" jump-target=chain-self-common-ports
+/ip firewall filter add action=jump chain=input comment="Jump to \"Manage Common Ports\" Chain" jump-target=chain-self-common-ports src-address-list=!alist-fw-3proxy
 /ip firewall filter add action=accept chain=chain-self-common-ports comment="\"All hosts on this subnet\" Broadcast" src-address=224.0.0.1
 /ip firewall filter add action=accept chain=chain-self-common-ports comment="\"All routers on this subnet\" Broadcast" src-address=224.0.0.2
 /ip firewall filter add action=accept chain=chain-self-common-ports comment="DVMRP (Distance Vector Multicast Routing Protocol)" src-address=224.0.0.4
@@ -626,8 +625,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        5w1d22:49:36  \
-    \nTime:        2026-12-16 10:20:12  \
+    \nUptime:        5w2d02:19:36  \
+    \nTime:        2026-12-16 13:50:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
