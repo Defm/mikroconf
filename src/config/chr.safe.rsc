@@ -1,4 +1,4 @@
-# 2026-12-16 07:40:03 by RouterOS 7.25.1
+# 2026-12-16 08:28:02 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -21,13 +21,12 @@
 /container envs add key=PULL_BEFORE_PUSH list=GITWATCH_ENVS value=true
 /container envs add key=SLEEP_TIME list=GITWATCH_ENVS value=40
 /container envs add key=VERBOSE list=GITWATCH_ENVS value=true
+/container envs add key=CHR_PANEL_HOST list=HAPROXY_ENVS value=panel.usetheforce.io
+/container envs add key=CHR_PROXY_HOST list=HAPROXY_ENVS value=proxy.usetheforce.io
+/container envs add key=CHR_RELAY_HOST list=HAPROXY_ENVS value=relay.usetheforce.io
+/container envs add key=CHR_WEB_HOST list=HAPROXY_ENVS value=go.usetheforce.io
+/container envs add key=CHR_WWW_HOST list=HAPROXY_ENVS value=www.usetheforce.io
 /container envs add comment="emerg, alert, crit, err, warning, notice, info, debug" key=HA_LOG_LEVEL list=HAPROXY_ENVS value=err
-/container envs add key=HERMES_HOST list=HAPROXY_ENVS value=hermes.usetheforce.io
-/container envs add key=PROXY_HOST list=HAPROXY_ENVS value=proxy.usetheforce.io
-/container envs add key=RELAY_HOST list=HAPROXY_ENVS value=relay.usetheforce.io
-/container envs add key=WEBUI_HOST list=HAPROXY_ENVS value=webui.usetheforce.io
-/container envs add key=WEB_HOST list=HAPROXY_ENVS value=go.usetheforce.io
-/container envs add key=WWW_HOST list=HAPROXY_ENVS value=www.usetheforce.io
 /container envs add key=API_SERVER_CORS_ORIGINS list=HERMES_ENVS value=*
 /container envs add key=API_SERVER_ENABLED list=HERMES_ENVS value=true
 /container envs add key=API_SERVER_HOST list=HERMES_ENVS value=0.0.0.0
@@ -53,7 +52,7 @@
 /container mounts add dst=/usr/local/etc/haproxy list=HAPROXY_VOLUMES mode=ro src=/docker/runs/haproxy
 /container mounts add dst=/opt/data list=HERMES_VOLUMES src=/docker/runs/hermes1
 /container mounts add dst=/etc/telemt list=TELEMT_VOLUMES src=/docker/runs/telemt
-/container mounts add dst=/etc/telemt-panel/config.toml list=TELEMT_WEBUI_VOLUMES src=/docker/runs/telemt-webui/telemt-webuifile.live
+/container mounts add dst=/etc/telemt-panel/panel.live list=TELEMT_WEBUI_VOLUMES src=/docker/runs/telemt-webui/panel.live
 /interface list add comment="trusted interfaces" name=list-trusted
 /interface list add comment="Semi-Trusted networks" name=list-semi-trusted
 /interface list add comment="Untrusted networks" name=list-untrusted
@@ -95,7 +94,7 @@
 /ip dns static add address=192.168.97.1 name=chr.home type=A
 /ip dns static add address=172.17.0.4 match-subdomain=yes name=internal.chr.home type=A
 /ip dns static add address=192.168.97.4 match-subdomain=yes name=haproxy.chr.home type=A
-/ip dns static add address=172.17.0.3 match-subdomain=yes name=webui.chr.home type=A
+/ip dns static add address=172.17.0.3 match-subdomain=yes name=panel.chr.home type=A
 /ip dns static add address=172.17.0.2 match-subdomain=yes name=telemt.chr.home type=A
 /ip dns static add address=172.17.0.4 match-subdomain=yes name=caddy.chr.home type=A
 /ip dns static add address=172.17.0.7 match-subdomain=yes name=hermes.chr.home type=A
@@ -107,6 +106,8 @@
 /ip dns static add cname=victoria.home name=victoria type=CNAME
 /ip dns static add address=192.168.90.1 name=victoria.home type=A
 /ip dns static add address=185.13.148.14 name=ftpserver.org type=A
+/ip dns static add address=172.17.0.6 match-subdomain=yes name=glider.chr.home type=A
+/ip dns static add address=172.17.0.8 match-subdomain=yes name=3proxy.chr.home type=A
 /ip firewall address-list add address=192.168.97.0/24 list=alist-fw-local-subnets
 /ip firewall address-list add address=192.168.97.0/24 list=alist-nat-local-subnets
 /ip firewall address-list add address=0.0.0.0/8 comment="RFC 1122 \"This host on this network\"" disabled=yes list=alist-fw-rfc-special
@@ -217,11 +218,11 @@
 /interface veth add address=172.17.0.3/28 container-mac-address=30:A6:92:7E:80:32 dhcp=no gateway=172.17.0.1 gateway6="" mac-address=30:A6:92:7E:80:31 name=veth-telemt-webui
 /interface wireguard add disabled=yes listen-port=65114 mtu=1420 name=wg-to-capax
 /container add check-certificate=no cmd=/etc/telemt/telemtfile.live comment="MTProto telegram proxy" dns=192.168.97.1 envlists=TELEMT_ENVS healthcheck-cmd=CMD,/app/telemt,healthcheck,/etc/telemt/telemtfile.live,--mode,liveness healthcheck-status="good, output: " hostname=telemt interface=veth-telemt layer-dir=/docker/layers logging=yes memory-high=256.0MiB mountlists=TELEMT_VOLUMES name=telemt remote-image=ghcr.io/telemt/telemt:3.5.17 root-dir=/docker/runs/telemt start-on-boot=yes user=0:0 workdir=/tmp
-/container add check-certificate=no cmd="--config /etc/telemt-panel/config.toml" comment="MTProto telegram proxy web panel" dns=192.168.97.1 hostname=telemt-webui interface=veth-telemt-webui layer-dir=/docker/layers logging=yes memory-high=256.0MiB mountlists=TELEMT_WEBUI_VOLUMES name=telemt-webui remote-image=ghcr.io/amirotin/telemt_panel:1.0.0-rc.4 root-dir=/docker/runs/telemt-webui start-on-boot=yes
-/container add check-certificate=no cmd="caddy run --config /etc/caddy/caddyfile.live --adapter caddyfile" comment="Caddy web server and reverse proxy" dns=192.168.97.1 envlists=CADDY_ENVS hostname=caddy interface=veth-caddy layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=CADDY_VOLUMES name=caddy remote-image=alexandzors/caddy:latest-l4 root-dir=/docker/runs/caddy start-on-boot=yes user=0:0 workdir=/srv
 /container
 # exited with status 1
-add check-certificate=no cmd="haproxy -f /usr/local/etc/haproxy/haproxyfile.live" comment=HAproxy dns=192.168.97.1 envlists=HAPROXY_ENVS hostname=haproxy interface=veth-haproxy layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=HAPROXY_VOLUMES name=haproxy remote-image=haproxy:latest root-dir=/docker/runs/haproxy start-on-boot=yes user=0:0 workdir=/var/lib/haproxy
+add check-certificate=no cmd="--config /etc/telemt-panel/panel.live" comment="MTProto telegram proxy web panel" dns=192.168.97.1 hostname=telemt-webui interface=veth-telemt-webui layer-dir=/docker/layers logging=yes memory-high=256.0MiB mountlists=TELEMT_WEBUI_VOLUMES name=telemt-webui remote-image=ghcr.io/amirotin/telemt_panel:1.0.0-rc.4 root-dir=/docker/runs/telemt-webui start-on-boot=yes
+/container add check-certificate=no cmd="caddy run --config /etc/caddy/caddyfile.live --adapter caddyfile" comment="Caddy web server and reverse proxy" dns=192.168.97.1 envlists=CADDY_ENVS hostname=caddy interface=veth-caddy layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=CADDY_VOLUMES name=caddy remote-image=alexandzors/caddy:latest-l4 root-dir=/docker/runs/caddy start-on-boot=yes user=0:0 workdir=/srv
+/container add check-certificate=no cmd="haproxy -f /usr/local/etc/haproxy/haproxyfile.live" comment=HAproxy dns=192.168.97.1 envlists=HAPROXY_ENVS hostname=haproxy interface=veth-haproxy layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=HAPROXY_VOLUMES name=haproxy remote-image=haproxy:latest root-dir=/docker/runs/haproxy start-on-boot=yes user=0:0 workdir=/var/lib/haproxy
 /container add cmd="-config=/etc/glider/gliderfile.live" comment="Global forward-proxy" dns=1.1.1.1 interface=veth-glider layer-dir=/docker/layers logging=yes memory-high=64.0MiB memory-max=128.0MiB mountlists=GLIDER_VOLUMES name=glider remote-image=nadoo/glider:latest root-dir=/docker/depl/glider start-on-boot=yes user=0:0
 /container add check-certificate=no comment="gitwatch autocommit utility" dns=192.168.97.1 envlists=GITWATCH_ENVS hostname=gitwatch interface=veth-gitwatch layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=GITWATCH_VOLUMES name=gitwatch remote-image=ghcr.io/gitwatch/gitwatch:latest root-dir=/docker/depl/gitwatch start-on-boot=yes user=0:0
 /container add cmd="3proxy /etc/3proxy/3proxyfile.live" comment="HTTPS forward-proxy multiuser" dns=1.1.1.1 hostname=3proxy interface=veth-3proxy layer-dir=/docker/layers logging=yes memory-high=64.0MiB memory-max=128.0MiB mountlists=3PROXY_VOLUMES name=3proxy remote-image=3proxy/3proxy:1.0.5 root-dir=/docker/depl/3proxy start-on-boot=yes user=0:0 workdir=/tmp
@@ -628,8 +629,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        5w1d19:59:36  \
-    \nTime:        2026-12-16 07:30:12  \
+    \nUptime:        5w1d20:49:36  \
+    \nTime:        2026-12-16 08:20:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
