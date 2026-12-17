@@ -1,4 +1,4 @@
-# 2026-12-17 09:01:36 by RouterOS 7.25.1
+# 2026-12-17 10:28:12 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -25,18 +25,6 @@
 /container envs add key=SLEEP_TIME list=GITWATCH_ENVS value=40
 /container envs add key=VERBOSE list=GITWATCH_ENVS value=true
 /container envs add comment="emerg, alert, crit, err, warning, notice, info, debug" key=HA_LOG_LEVEL list=HAPROXY_ENVS value=err
-/container envs add key=API_SERVER_CORS_ORIGINS list=HERMES_ENVS value=*
-/container envs add key=API_SERVER_ENABLED list=HERMES_ENVS value=true
-/container envs add key=API_SERVER_HOST list=HERMES_ENVS value=0.0.0.0
-/container envs add key=API_SERVER_KEY list=HERMES_ENVS value=1b1f78b8ed4a27222ffeac8f3640276966109486fe551f47dce31aa2b6f3a652
-/container envs add key=GATEWAY_ALLOW_ALL_USERS list=HERMES_ENVS value=true
-/container envs add key=HERMES_DASHBOARD list=HERMES_ENVS value=1
-/container envs add key=HERMES_DASHBOARD_BASIC_AUTH_PASSWORD list=HERMES_ENVS value=WSXWj+//8uR0WcsyTk52+2idMftvwC1U
-/container envs add key=HERMES_DASHBOARD_BASIC_AUTH_SECRET list=HERMES_ENVS value="BxYrrVZaY5liOg8YEsoLuhNX7FcsbkGxhDlJ1mcmXfM="
-/container envs add key=HERMES_DASHBOARD_BASIC_AUTH_USERNAME list=HERMES_ENVS value=hermes
-/container envs add key=HERMES_DASHBOARD_HOST list=HERMES_ENVS value=0.0.0.0
-/container envs add key=HERMES_DASHBOARD_PORT list=HERMES_ENVS value=9119
-/container envs add key=HERMES_DASHBOARD_TUI list=HERMES_ENVS value=1
 /container envs add comment="debug, info, error, warn, trace, off" key=RUST_LOG list=TELEMT_ENVS value=error
 /container mounts add dst=/etc/3proxy list=3PROXY_VOLUMES mode=ro src=/docker/runs/3proxy
 /container mounts add dst=/certs list=3PROXY_VOLUMES mode=ro src=/docker/runs/caddy/caddy_data/caddy/certificates/acme-v02.api.letsencrypt.org-directory/proxy.usetheforce.io
@@ -625,8 +613,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        5w2d21:29:36  \
-    \nTime:        2026-12-17 09:00:12  \
+    \nUptime:        5w2d22:49:36  \
+    \nTime:        2026-12-17 10:20:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
