@@ -1,4 +1,4 @@
-# 2026-12-18 17:27:37 by RouterOS 7.25.1
+# 2026-12-18 17:29:53 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -5996,8 +5996,8 @@
 /interface list member add comment=netinstall interface=adm-netinstall-br list=list-containers-outer
 /interface list member add comment=wan interface="wan A" list=list-containers-outer
 /interface list member add comment=docker interface=docker-infrastructure-br list=list-containers-outer
-/interface list member add comment=OSPF interface=ospf-loopback-br list=list-ospf-bearing
-/interface list member add comment="LAN, WLAN" interface=ospf-loopback-br list=list-trusted
+/interface list member add comment=OSPF interface=ospf-lo list=list-ospf-bearing
+/interface list member add comment="LAN, WLAN" interface=ospf-lo list=list-trusted
 /interface wifi access-list add action=reject allow-signal-out-of-range=10s comment="Drop any when poor signal rate, https://support.apple.com/en-us/HT203068" disabled=no signal-range=-120..-80 ssid-regexp=WiFi
 /interface wifi access-list add action=accept allow-signal-out-of-range=10s comment="AliceMidi(wireless)" disabled=no mac-address=4C:5F:70:97:DD:99 ssid-regexp="WiFi 2Ghz PRIV"
 /interface wifi access-list add action=accept allow-signal-out-of-range=10s comment="AliceMidi(wireless)" disabled=no mac-address=AC:BA:C0:78:80:C6 ssid-regexp="WiFi 2Ghz PRIV"
@@ -6039,9 +6039,9 @@
 /interface wireguard peers add allowed-address=0.0.0.0/0 !client-listen-port comment=awg-proxy endpoint-address=172.17.1.2 endpoint-port=51820 interface=awg-to-chr name=peer1 persistent-keepalive=25s public-key="deD+I4wpdThgAnnzhcgUrSYZBUu/WKAbPRk/V9l5SjU="
 /ip address add address=192.168.90.1/24 comment="local ip" interface=main-infrastructure-br network=192.168.90.0
 /ip address add address=192.168.98.1/24 comment="local guest" interface=guest-infrastructure-br network=192.168.98.0
-/ip address add address=10.255.255.3 comment="ospf router-id binding" interface=ospf-loopback-br network=10.255.255.3
+/ip address add address=10.255.255.3 comment="ospf router-id binding" interface=ospf-lo network=10.255.255.3
 /ip address add address=192.168.80.1/24 comment="docker network" interface=docker-infrastructure-br network=192.168.80.0
-/ip address add address=10.255.0.3 comment="ospf router-id binding for vpn routing table" interface=ospf-loopback-br network=10.255.0.3
+/ip address add address=10.255.0.3 comment="ospf router-id binding for vpn routing table" interface=ospf-lo network=10.255.0.3
 /ip address add address=192.168.168.1/24 comment="netinstall static" interface=adm-netinstall-br network=192.168.168.0
 /ip address add address=172.17.1.1/30 comment="awg-proxy gateway" interface=veth-awg-proxy network=172.17.1.0
 /ip address add address=10.10.10.110 comment=awg-to-chr interface=awg-to-chr network=10.10.10.100
@@ -6231,8 +6231,8 @@
 /ip firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage1 address-list-timeout=5s chain=chain-ssh-staged-control comment="Add intial attempt to SSH Stage 1 List" connection-state=new protocol=tcp src-address-list=!alist-fw-ssh-allow
 /ip firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept remaining SSH"
 /ip firewall filter add action=passthrough chain=forward comment=DUMMY3 src-address-list=alist-fw-empty-dummy
-/ip firewall filter add action=jump chain=input comment="Jump to router loop services" in-interface=lo jump-target=chain-router-services-loop
-/ip firewall filter add action=accept chain=chain-router-services-loop comment="Self-services over SNI via reverse-proxy" dst-port=80 in-interface=lo protocol=tcp
+/ip firewall filter add action=jump chain=input comment="Jump to router loop services" in-interface=ospf-lo jump-target=chain-router-services-loop
+/ip firewall filter add action=accept chain=chain-router-services-loop comment="Self-services over SNI via reverse-proxy" dst-port=80 in-interface=ospf-lo protocol=tcp
 /ip firewall filter add action=return chain=chain-router-services-loop comment="Return from chain-router-services-loop"
 /ip firewall filter add action=passthrough chain=forward comment=DUMMY4 src-address-list=alist-fw-empty-dummy
 /ip firewall filter add action=jump chain=input comment="Jump to RFC Winbox Chain" dst-port=8291 jump-target=chain-winbox-staged-control protocol=tcp
@@ -6457,7 +6457,7 @@
 /routing ospf interface-template add area=backbone-main disabled=no interfaces=chr-tunnel type=ptp
 /routing ospf interface-template add area=backbone-vpn disabled=no interfaces=chr-tunnel type=ptp
 /routing ospf interface-template add area=anna-space-vpn disabled=no networks=192.168.90.0/24,192.168.98.0/24 passive
-/routing ospf interface-template add area=anna-space-main comment="empty announcement" disabled=no interfaces=ospf-loopback-br passive
+/routing ospf interface-template add area=anna-space-main comment="empty announcement" disabled=no interfaces=ospf-lo passive
 /interface bridge port add bridge=main-infrastructure-br comment="To Capxl" interface="lan D" internal-path-cost=10 path-cost=10 trusted=yes
 /interface bridge port add bridge=main-infrastructure-br interface="lan A" internal-path-cost=10 path-cost=10 trusted=yes
 /interface bridge port add bridge=main-infrastructure-br interface="lan B" internal-path-cost=10 path-cost=10 trusted=yes
