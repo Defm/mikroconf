@@ -1,4 +1,4 @@
-# 2026-12-18 14:18:48 by RouterOS 7.25.1
+# 2026-12-18 14:25:22 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -6,6 +6,10 @@
 #
 /certificate scep-server add ca-cert=ca@CHR days-valid=365 path=/scep/grant request-lifetime=5m
 /container config set layer-dir=/docker/layers memory-high=768.0MiB registry-url=https://registry-1.docker.io tmpdir=/docker/pulls
+/container envs add key=AWG_LISTEN list=AWG_ENVS value=:51820
+/container envs add key=AWG_LOG_LEVEL list=AWG_ENVS value=info
+/container envs add key=AWG_MODE list=AWG_ENVS value=server
+/container envs add key=AWG_REMOTE list=AWG_ENVS value=172.17.0.1:51821
 /container envs add key=ACME_EMAIL list=CADDY_ENVS value=defm.kopcap@gmail.com
 /container envs add key=CADDY_INT_PORT list=CADDY_ENVS value=4430
 /container envs add key=CADDY_MAIN_PORT list=CADDY_ENVS value=1443
@@ -164,6 +168,9 @@
 /ip firewall address-list add address=172.17.0.8 comment="3proxy veth" list=alist-fw-3proxy
 /ip firewall address-list add address=192.168.97.4 comment="haproxy veth for 3proxy" list=alist-fw-haproxy
 /ip firewall address-list add address=1.1.1.1 comment="3proxy dns" list=alist-fw-3proxy-dns
+/ip firewall address-list add address=10.10.10.96/28 comment="awg tunnel" list=alist-awg-clients
+/ip firewall address-list add address=192.168.90.0/24 comment="awg anna lan" list=alist-awg-anna-nets
+/ip firewall address-list add address=172.17.0.9 comment="awg-proxy veth" list=alist-awg-proxy
 /ip firewall service-port set ftp disabled=yes
 /ip firewall service-port set tftp disabled=yes
 /ip firewall service-port set h323 disabled=yes
@@ -175,6 +182,7 @@
 /ip pool add name=pool-vpn ranges=10.0.0.0/29
 /ip pool add name=pool-dhcp ranges=192.168.97.0/29
 /ip pool add name=pool-rw ranges=10.10.10.8/29
+/ip pool add comment="awg tunnel marker" name=awg-pool ranges=10.10.10.96/28
 /ip smb users set [ find default=yes ] disabled=yes
 /ip ssh set ciphers=aes-gcm,aes-ctr,aes-cbc,3des-cbc,null forwarding-enabled=remote host-key-type=rsa known-hosts-validation=no password-authentication=yes
 /ip tftp add disabled=yes real-filename=NAS/ req-filename=.*
@@ -196,12 +204,14 @@
 /interface l2tp-server add name=tunnel-anna user=vpn-remote-anna
 /interface l2tp-server add disabled=yes name=tunnel-mikrotik user=vpn-remote-mic
 /interface veth add address=172.17.0.8/28 comment="3proxy dedicated" container-mac-address=56:A9:CF:46:B2:BE dhcp=no gateway=172.17.0.1 gateway6="" mac-address=56:A9:CF:46:B2:BD name=veth-3proxy
+/interface veth add address=172.17.0.9/28 comment=awg-proxy container-mac-address=46:00:66:31:D3:0A dhcp=no gateway=172.17.0.1 gateway6="" mac-address=46:00:66:31:D3:09 name=veth-awg-proxy
 /interface veth add address=172.17.0.4/28 comment="Caddy reverse proxy" container-mac-address=22:35:59:47:36:AD dhcp=no gateway=172.17.0.1 gateway6="" mac-address=22:35:59:47:36:AC name=veth-caddy
 /interface veth add address=172.17.0.5/28 container-mac-address=12:A7:68:6A:F3:73 dhcp=no gateway=172.17.0.1 gateway6="" mac-address=12:A7:68:6A:F3:72 name=veth-gitwatch
 /interface veth add address=172.17.0.6/28 comment="GLIDER shared bridge" container-mac-address=16:24:E8:03:D8:02 dhcp=no gateway=172.17.0.1 gateway6="" mac-address=16:24:E8:03:D8:01 name=veth-glider
 /interface veth add address=192.168.97.4/29 container-mac-address=2E:DD:B8:89:61:B9 dhcp=no gateway=192.168.97.1 gateway6="" mac-address=2E:DD:B8:89:61:B8 name=veth-haproxy
 /interface veth add address=172.17.0.2/28 container-mac-address=26:8A:0C:A0:3E:3B dhcp=no gateway=172.17.0.1 gateway6="" mac-address=26:8A:0C:A0:3E:3A name=veth-telemt
 /interface veth add address=172.17.0.3/28 container-mac-address=30:A6:92:7E:80:32 dhcp=no gateway=172.17.0.1 gateway6="" mac-address=30:A6:92:7E:80:31 name=veth-telemt-webui
+/interface wireguard add comment=awg-unified listen-port=51821 mtu=1420 name=awg-unified
 /interface wireguard add disabled=yes listen-port=65114 mtu=1420 name=wg-to-capax
 /container add check-certificate=no cmd=/etc/telemt/telemtfile.live comment="MTProto telegram proxy" dns=192.168.97.1 envlists=TELEMT_ENVS healthcheck-cmd=CMD,/app/telemt,healthcheck,/etc/telemt/telemtfile.live,--mode,liveness healthcheck-status="good, output: " hostname=telemt interface=veth-telemt layer-dir=/docker/layers logging=yes memory-high=256.0MiB mountlists=TELEMT_VOLUMES name=telemt remote-image=ghcr.io/telemt/telemt:3.5.17 root-dir=/docker/runs/telemt start-on-boot=yes user=0:0 workdir=/tmp
 /container add check-certificate=no cmd="--config /etc/telemt-panel/panel.live" comment="MTProto panel" dns=192.168.97.1 hostname=telemt-webui interface=veth-telemt-webui layer-dir=/docker/layers logging=yes memory-high=256.0MiB mountlists=TELEMT_WEBUI_VOLUMES name=telemt-webui remote-image=ghcr.io/amirotin/telemt_panel:1.0.0-rc.4 root-dir=/docker/runs/telemt-webui start-on-boot=yes
@@ -210,6 +220,9 @@
 /container add cmd="-config=/etc/glider/gliderfile.live" comment="Global forward-proxy" dns=1.1.1.1 interface=veth-glider layer-dir=/docker/layers logging=yes memory-high=64.0MiB memory-max=128.0MiB mountlists=GLIDER_VOLUMES name=glider remote-image=nadoo/glider:latest root-dir=/docker/depl/glider start-on-boot=yes user=0:0
 /container add check-certificate=no comment="Gitwatch autocommit utility" dns=192.168.97.1 envlists=GITWATCH_ENVS hostname=gitwatch interface=veth-gitwatch layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=GITWATCH_VOLUMES name=gitwatch remote-image=ghcr.io/gitwatch/gitwatch:latest root-dir=/docker/depl/gitwatch start-on-boot=yes user=0:0
 /container add cmd="3proxy /etc/3proxy/3proxyfile.live" comment="HTTPS forward-proxy multiuser" dns=1.1.1.1 hostname=3proxy interface=veth-3proxy layer-dir=/docker/layers logging=yes memory-high=64.0MiB memory-max=128.0MiB mountlists=3PROXY_VOLUMES name=3proxy remote-image=3proxy/3proxy:1.0.5 root-dir=/docker/depl/3proxy start-on-boot=yes user=0:0 workdir=/tmp
+/container
+# exited with status 1
+add check-certificate=no comment=awg-proxy dns=192.168.97.1 envlists=AWG_ENVS interface=veth-awg-proxy layer-dir=/docker/layers logging=yes name=awg-proxy remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/docker/runs/awg-proxy
 /app set cinny firewall-redirects=8094:80:tcp:web
 /app set goaway container-command-lines=goaway:none:docker.io/pommee/goaway:latest
 /app set hermes-agent network-outgoing-access=no
@@ -266,6 +279,7 @@
 /ip address add address=10.255.255.1 comment="router id" interface=ospf-lo network=10.255.255.1
 /ip address add address=172.17.0.1/28 comment="docker network" interface=docker-infrastructure-br network=172.17.0.0
 /ip address add address=10.0.0.1/28 comment=vpn interface=wg-to-capax network=10.0.0.0
+/ip address add address=10.10.10.100/28 comment=awg-unified interface=awg-unified network=10.10.10.96
 /ip dhcp-server add add-arp=yes address-pool=pool-dhcp authoritative=after-2sec-delay interface=main-infrastructure-br lease-time=1d name=main-dhcp-server
 /ip dns set allow-remote-requests=yes cache-max-ttl=1d max-concurrent-queries=200 max-concurrent-tcp-sessions=30 query-server-timeout=3s
 /ip upnp set show-dummy-rule=no
@@ -293,6 +307,7 @@ set [ find default=yes ] advertise-dns=yes
 /routing filter rule add chain=ospf-out-filter-reject-all comment="drop ANY outgoing" disabled=yes rule="set comment UNKNOWN; reject;"
 /routing id add comment="OSPF Common" disabled=no id=10.255.255.1 name=chr-10.255.255.1 select-dynamic-id=""
 /routing table add comment="tunnel swing" fib name=rmark-vpn-redirect
+/routing table add comment="awg to anna lan" fib name=rmark-awg-to-anna
 /ip dhcp-client add add-default-route=no dhcp-options=clientid,hostname interface=wan name=wan
 /ip firewall filter add action=jump chain=forward comment="GLIDER IPv4 source hook" jump-target=glider-guard src-address=172.17.0.6
 /ip firewall filter add action=jump chain=forward comment="GLIDER IPv4 destination hook" dst-address=172.17.0.6 jump-target=glider-guard
@@ -549,6 +564,9 @@ set [ find default=yes ] advertise-dns=yes
 /ip firewall filter add action=passthrough chain=forward comment=DUMMY8 log-prefix=~~~DUMMY8 src-address-list=alist-fw-empty-dummy
 /ip firewall filter add action=drop chain=forward comment="WAN static-routes intruders not DSTNATed drop" connection-nat-state=dstnat connection-state=new in-interface=wan log=yes log-prefix="#DROP UNKNOWN (FWD/no DSTN)"
 /ip firewall filter add action=drop chain=forward comment="Drop all other LAN Traffic" log=yes log-prefix="#DROP UNKNOWN (FWD)"
+/ip firewall filter add action=jump chain=input comment=chain-awg-unified-input dst-port=51821 jump-target=chain-awg-unified-input protocol=udp src-address-list=alist-awg-proxy
+/ip firewall filter add action=accept chain=chain-awg-unified-input comment=chain-awg-unified-input-accept dst-port=51821 protocol=udp src-address-list=alist-awg-proxy
+/ip firewall filter add action=return chain=chain-awg-unified-input comment=chain-awg-unified-input
 /ip firewall filter add action=drop chain=input comment="Drop all other WAN Traffic" log=yes log-prefix="#DROP UNKNOWN (INPUT)"
 /ip firewall filter add action=drop chain=glider-guard comment="GLIDER invalid" connection-state=invalid
 /ip firewall filter add action=accept chain=glider-guard comment="GLIDER replies" connection-state=established
@@ -590,12 +608,17 @@ set [ find default=yes ] advertise-dns=yes
 /ip firewall nat add action=dst-nat chain=port-rdr-docker-chain comment="port-rdr-docker-chain-telemt (metrics)" dst-address-list=alist-nat-external-ip dst-port=9090 protocol=tcp to-addresses=172.17.0.2 to-ports=9090
 /ip firewall nat add action=dst-nat chain=port-rdr-docker-chain comment="port-rdr-docker-chain-telemt (web-ui) 8088" dst-address-list=alist-nat-external-ip dst-port=8088 protocol=tcp to-addresses=172.17.0.3 to-ports=8088
 /ip firewall nat add action=return chain=port-rdr-docker-chain comment=port-rdr-docker-chain
+/ip firewall nat add action=jump chain=dstnat comment=port-rdr-awg-chain jump-target=port-rdr-awg-chain protocol=udp
+/ip firewall nat add action=dst-nat chain=port-rdr-awg-chain comment=port-rdr-awg-chain-51820 dst-address-list=alist-nat-external-ip dst-port=51820 protocol=udp to-addresses=172.17.0.9 to-ports=51820
+/ip firewall nat add action=return chain=port-rdr-awg-chain comment=port-rdr-awg-chain
 /ip firewall nat add action=masquerade chain=srcnat comment="ANNA - VPN masq (pure L2TP, w/o IPSEC)" disabled=yes out-interface=tunnel-anna
 /ip firewall nat add action=masquerade chain=srcnat comment="MIK - VPN masq (pure L2TP, w/o IPSEC)" disabled=yes out-interface=tunnel-mikrotik
+/ip firewall nat add action=accept chain=srcnat comment=awg-anna-no-masq dst-address-list=alist-awg-anna-nets
 /ip firewall nat add action=masquerade chain=srcnat comment="all WAN allowed" dst-address-list=!alist-nat-preserve-wan-ip
 /ip route add check-gateway=ping comment=GLOBAL disabled=no distance=10 dst-address=0.0.0.0/0 gateway=185.13.148.1 routing-table=main scope=30 target-scope=10
 /ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=no distance=200 dst-address=192.168.90.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
 /ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=no distance=200 dst-address=192.168.98.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
+/ip route add comment="awg anna lan" dst-address=192.168.90.0/24 gateway=awg-unified routing-table=rmark-awg-to-anna
 /routing bgp template set default disabled=no output.network=bgp-networks
 /routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never redistribute="" router-id=chr-10.255.255.1 routing-table=main version=2 vrf=main
 /routing ospf area add area-id=0.0.0.0 disabled=no instance=routes-inject-into-main name=backbone type=default
@@ -611,8 +634,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        5w4d02:39:36  \
-    \nTime:        2026-12-18 14:10:12  \
+    \nUptime:        5w4d02:49:36  \
+    \nTime:        2026-12-18 14:20:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -3424,6 +3447,7 @@ set [ find default=yes ] advertise-dns=yes
 /system logging add action=VictoriaRemoteSyslog prefix=telemt regex="^.*telemt.*\$" topics=container
 /system logging add action=REBOOTDiskLog regex="^.*reboot.*\$"
 /system logging add action=VictoriaRemoteSyslog prefix=3proxy regex="^.*3proxy.*\$" topics=container
+/system logging add action=VictoriaRemoteSyslog prefix=awg-proxy regex="^.*awg-proxy.*\$" topics=container
 /tool bandwidth-server set authenticate=no enabled=no
 /tool e-mail set from=defm.kopcap@gmail.com port=587 server=smtp.gmail.com tls=starttls user=defm.kopcap@gmail.com
 /tool netwatch add disabled=no down-script=":global NetwatchHostName \"mikrouter.home\";\
@@ -3445,4 +3469,5 @@ set [ find default=yes ] advertise-dns=yes
 /interface bridge port add bridge=main-infrastructure-br interface=veth-haproxy trusted=yes
 /interface bridge port add bridge=docker-infrastructure-br comment="GLIDER shared bridge" interface=veth-glider
 /interface bridge port add bridge=docker-infrastructure-br comment="3proxy dedicated" interface=veth-3proxy trusted=yes
+/interface bridge port add bridge=docker-infrastructure-br comment=awg-proxy interface=veth-awg-proxy trusted=yes
 /ip traffic-flow set cache-entries=64k interfaces=wan
