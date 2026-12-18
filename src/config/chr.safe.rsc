@@ -1,4 +1,4 @@
-# 2026-12-18 14:44:46 by RouterOS 7.25.1
+# 2026-12-18 15:11:15 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -7,6 +7,7 @@
 /certificate scep-server add ca-cert=ca@CHR days-valid=365 path=/scep/grant request-lifetime=5m
 /container config set layer-dir=/docker/layers memory-high=768.0MiB registry-url=https://registry-1.docker.io tmpdir=/docker/pulls
 /container envs add key=AWG_CLIENT_PUB list=AWG_ENVS value="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+/container envs add key=AWG_CLIENT_PUBS list=AWG_ENVS value="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
 /container envs add key=AWG_H1 list=AWG_ENVS value=1618093317
 /container envs add key=AWG_H2 list=AWG_ENVS value=1135112003
 /container envs add key=AWG_H3 list=AWG_ENVS value=743637044
@@ -284,6 +285,7 @@
 /interface list member add comment="FW: allow router cerfices from LAN" interface=docker-infrastructure-br list=list-FW-allow-router-services-LAN
 /interface ovpn-server server add mac-address=FE:65:0F:57:76:B9 name=ovpn-server1
 /interface wireguard peers add allowed-address=172.30.30.0/24,10.0.0.5/32 client-allowed-address=::/0 !client-listen-port disabled=yes endpoint-port=12000 interface=wg-to-capax name=capax persistent-keepalive=10s public-key="rUDu2JBEFFtsgr3uZTGFBvWXTXolY2hYMUQo0/lTiBI="
+/interface wireguard peers add allowed-address=10.10.10.110/32,192.168.90.0/24 !client-listen-port comment=anna interface=awg-unified name=peer2 persistent-keepalive=25s public-key="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
 /ip address add address=192.168.97.1/29 comment="local IP" interface=main-infrastructure-br network=192.168.97.0
 /ip address add address=10.255.255.1 comment="router id" interface=ospf-lo network=10.255.255.1
 /ip address add address=172.17.0.1/28 comment="docker network" interface=docker-infrastructure-br network=172.17.0.0
@@ -643,8 +645,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        5w4d03:09:36  \
-    \nTime:        2026-12-18 14:40:13  \
+    \nUptime:        5w4d03:39:36  \
+    \nTime:        2026-12-18 15:10:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
