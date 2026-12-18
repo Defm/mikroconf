@@ -1,4 +1,4 @@
-# 2026-12-18 17:41:31 by RouterOS 7.25.1
+# 2026-12-18 21:48:10 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -14,19 +14,24 @@
 /container config set layer-dir=/usb-docker/layers memory-high=768.0MiB registry-url=https://registry-1.docker.io tmpdir=/usb-docker/pulls
 /container envs add key=AWG_CLIENT_PUB list=AWG_ENVS value="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
 /container envs add key=AWG_DNS list=AWG_ENVS value=172.17.1.1
-/container envs add key=AWG_H1 list=AWG_ENVS value=1618093317
-/container envs add key=AWG_H2 list=AWG_ENVS value=1135112003
-/container envs add key=AWG_H3 list=AWG_ENVS value=743637044
-/container envs add key=AWG_H4 list=AWG_ENVS value=863181365
-/container envs add key=AWG_JC list=AWG_ENVS value=4
-/container envs add key=AWG_JMAX list=AWG_ENVS value=266
-/container envs add key=AWG_JMIN list=AWG_ENVS value=28
+/container envs add key=AWG_H1 list=AWG_ENVS value=3217291027-3217291088
+/container envs add key=AWG_H2 list=AWG_ENVS value=2047988132-2047988169
+/container envs add key=AWG_H3 list=AWG_ENVS value=1815312383-1815312430
+/container envs add key=AWG_H4 list=AWG_ENVS value=4005584512-4005584569
+/container envs add key=AWG_HEADER_PROTECTION_KEY list=AWG_ENVS value="6G8R7645ZbKNjKWq/MjNZrKFg2xMD+GpCfRp5f7jcs8="
+/container envs add key=AWG_I1 list=AWG_ENVS value="<b 0x0200daa1><r 13>"
+/container envs add key=AWG_I2 list=AWG_ENVS value="<b 0x2c00a21b65><r 12>"
+/container envs add key=AWG_JC list=AWG_ENVS value=5
+/container envs add key=AWG_JMAX list=AWG_ENVS value=597
+/container envs add key=AWG_JMIN list=AWG_ENVS value=249
 /container envs add key=AWG_LISTEN list=AWG_ENVS value=:51820
 /container envs add key=AWG_LOG_LEVEL list=AWG_ENVS value=info
 /container envs add key=AWG_MODE list=AWG_ENVS value=normal
 /container envs add key=AWG_REMOTE list=AWG_ENVS value=usetheforce.io:51820
-/container envs add key=AWG_S1 list=AWG_ENVS value=31
-/container envs add key=AWG_S2 list=AWG_ENVS value=37
+/container envs add key=AWG_S1 list=AWG_ENVS value=67
+/container envs add key=AWG_S2 list=AWG_ENVS value=73
+/container envs add key=AWG_S3 list=AWG_ENVS value=81
+/container envs add key=AWG_S4 list=AWG_ENVS value=16
 /container envs add key=AWG_SERVER_PUB list=AWG_ENVS value="deD+I4wpdThgAnnzhcgUrSYZBUu/WKAbPRk/V9l5SjU="
 /container envs add key=QUIC list=BYEDPI_QUIC_REJECT value=REJECT
 /container envs add key=NETRONOME__AUTH_WHITELIST list=NETRONOM_ENVS value=0.0.0.0/0
@@ -603,8 +608,8 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        6d18:32:34  \
-    \nTime:        2026-12-18 17:40:12  \
+    \nUptime:        6d22:32:34  \
+    \nTime:        2026-12-18 21:40:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -6035,7 +6040,7 @@
 /interface wifi capsman set interfaces=list-capsman upgrade-policy=none
 /interface wifi datapath add bridge=main-infrastructure-br comment=private disabled=no interface-list=list-2ghz-caps-private name=via-CAP-itself-private traffic-processing=on-cap
 /interface wifi datapath add bridge=guest-infrastructure-br client-isolation=yes comment=guest disabled=no interface-list=list-2ghz-caps-guest name=via-CAP-itself-guest traffic-processing=on-cap
-/interface wireguard peers add allowed-address=0.0.0.0/0 !client-listen-port comment=awg-proxy endpoint-address=172.17.1.2 endpoint-port=51820 interface=awg-to-chr name=peer1 persistent-keepalive=25s public-key="deD+I4wpdThgAnnzhcgUrSYZBUu/WKAbPRk/V9l5SjU="
+/interface wireguard peers add allowed-address=0.0.0.0/0 comment=awg-proxy endpoint-address=172.17.1.2 endpoint-port=51820 interface=awg-to-chr name=chr persistent-keepalive=25s public-key="deD+I4wpdThgAnnzhcgUrSYZBUu/WKAbPRk/V9l5SjU="
 /ip address add address=192.168.90.1/24 comment="local ip" interface=main-infrastructure-br network=192.168.90.0
 /ip address add address=192.168.98.1/24 comment="local guest" interface=guest-infrastructure-br network=192.168.98.0
 /ip address add address=10.255.255.3 comment="ospf router-id binding" interface=ospf-lo network=10.255.255.3
