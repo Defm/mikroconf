@@ -1,4 +1,4 @@
-# 2026-12-17 10:28:12 by RouterOS 7.25.1
+# 2026-12-18 13:41:15 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -586,11 +586,9 @@ set [ find default=yes ] advertise-dns=yes
 /ip firewall nat add action=dst-nat chain=port-rdr-docker-chain comment=port-rdr-docker-chain-haproxy-443 dst-address-list=alist-nat-external-ip dst-port=443 log=yes log-prefix=HAPRO protocol=tcp to-addresses=192.168.97.4 to-ports=443
 /ip firewall nat add action=dst-nat chain=port-rdr-docker-chain comment="port-rdr-docker-chain-caddy 8000,4430 (tcp)" dst-address-list=alist-nat-external-ip dst-port=8000,4430 log=yes protocol=tcp to-addresses=172.17.0.4
 /ip firewall nat add action=dst-nat chain=port-rdr-docker-chain comment="port-rdr-docker-chain-caddy 80,1443 (tcp)" dst-address-list=alist-nat-external-ip dst-port=80,1443 log=yes protocol=tcp to-addresses=172.17.0.4
-/ip firewall nat add action=dst-nat chain=port-rdr-docker-chain comment="port-rdr-docker-chain-caddy 80,1443,8000,4430 (udp)" disabled=yes dst-port=80,1443,8000,4430 log=yes protocol=udp to-addresses=172.17.0.4
+/ip firewall nat add action=dst-nat chain=port-rdr-docker-chain comment="port-rdr-docker-chain-caddy 80,1443,8000,4430 (udp)" dst-port=80,1443,8000,4430 log=yes protocol=udp to-addresses=172.17.0.4
 /ip firewall nat add action=dst-nat chain=port-rdr-docker-chain comment="port-rdr-docker-chain-telemt (metrics)" dst-address-list=alist-nat-external-ip dst-port=9090 protocol=tcp to-addresses=172.17.0.2 to-ports=9090
 /ip firewall nat add action=dst-nat chain=port-rdr-docker-chain comment="port-rdr-docker-chain-telemt (web-ui) 8088" dst-address-list=alist-nat-external-ip dst-port=8088 protocol=tcp to-addresses=172.17.0.3 to-ports=8088
-/ip firewall nat add action=dst-nat chain=port-rdr-docker-chain comment="port-rdr-docker-chain-hermes (open-AI API server) 8642" dst-port=8642 protocol=tcp to-addresses=172.17.0.7 to-ports=8642
-/ip firewall nat add action=dst-nat chain=port-rdr-docker-chain comment="port-rdr-docker-chain-hermes (dashi) 9119" dst-port=9119 protocol=tcp to-addresses=172.17.0.7 to-ports=9119
 /ip firewall nat add action=return chain=port-rdr-docker-chain comment=port-rdr-docker-chain
 /ip firewall nat add action=masquerade chain=srcnat comment="ANNA - VPN masq (pure L2TP, w/o IPSEC)" disabled=yes out-interface=tunnel-anna
 /ip firewall nat add action=masquerade chain=srcnat comment="MIK - VPN masq (pure L2TP, w/o IPSEC)" disabled=yes out-interface=tunnel-mikrotik
@@ -613,8 +611,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        5w2d22:49:36  \
-    \nTime:        2026-12-17 10:20:12  \
+    \nUptime:        5w4d02:09:36  \
+    \nTime:        2026-12-18 13:40:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
