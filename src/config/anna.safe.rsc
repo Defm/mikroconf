@@ -1,4 +1,4 @@
-# 2026-12-18 17:14:29 by RouterOS 7.25.1
+# 2026-12-18 17:21:39 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -603,8 +603,8 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        6d18:02:34  \
-    \nTime:        2026-12-18 17:10:11  \
+    \nUptime:        6d18:12:34  \
+    \nTime:        2026-12-18 17:20:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -5981,9 +5981,7 @@
 /interface list member add comment="FW: winbox allowed" interface=main-infrastructure-br list=list-winbox-allowed
 /interface list member add comment="FW: drop invalid" interface="wan A" list=list-drop-invalid-connections
 /interface list member add comment=OSPF interface=main-infrastructure-br list=list-ospf-master
-/interface list member add comment=OSPF interface=ospf-loopback-br list=list-ospf-bearing
 /interface list member add comment="redirect to byedpi" interface=main-infrastructure-br list=list-mangle-redirect-byedpi
-/interface list member add comment="LAN, WLAN" interface=ospf-loopback-br list=list-trusted
 /interface list member add comment="LAN, WLAN" interface=docker-infrastructure-br list=list-trusted
 /interface list member add comment="redirect to vpn" interface=main-infrastructure-br list=list-mangle-redirect-vpn
 /interface list member add comment="neighbors lookup" interface=adm-netinstall-br list=list-neighbors-lookup
@@ -5998,6 +5996,8 @@
 /interface list member add comment=netinstall interface=adm-netinstall-br list=list-containers-outer
 /interface list member add comment=wan interface="wan A" list=list-containers-outer
 /interface list member add comment=docker interface=docker-infrastructure-br list=list-containers-outer
+/interface list member add comment=OSPF interface=ospf-loopback-br list=list-ospf-bearing
+/interface list member add comment="LAN, WLAN" interface=ospf-loopback-br list=list-trusted
 /interface wifi access-list add action=reject allow-signal-out-of-range=10s comment="Drop any when poor signal rate, https://support.apple.com/en-us/HT203068" disabled=no signal-range=-120..-80 ssid-regexp=WiFi
 /interface wifi access-list add action=accept allow-signal-out-of-range=10s comment="AliceMidi(wireless)" disabled=no mac-address=4C:5F:70:97:DD:99 ssid-regexp="WiFi 2Ghz PRIV"
 /interface wifi access-list add action=accept allow-signal-out-of-range=10s comment="AliceMidi(wireless)" disabled=no mac-address=AC:BA:C0:78:80:C6 ssid-regexp="WiFi 2Ghz PRIV"
