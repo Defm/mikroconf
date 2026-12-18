@@ -1,4 +1,4 @@
-# 2026-12-18 15:11:15 by RouterOS 7.25.1
+# 2026-12-18 19:46:43 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -7,20 +7,25 @@
 /certificate scep-server add ca-cert=ca@CHR days-valid=365 path=/scep/grant request-lifetime=5m
 /container config set layer-dir=/docker/layers memory-high=768.0MiB registry-url=https://registry-1.docker.io tmpdir=/docker/pulls
 /container envs add key=AWG_CLIENT_PUB list=AWG_ENVS value="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-/container envs add key=AWG_CLIENT_PUBS list=AWG_ENVS value="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
-/container envs add key=AWG_H1 list=AWG_ENVS value=1618093317
-/container envs add key=AWG_H2 list=AWG_ENVS value=1135112003
-/container envs add key=AWG_H3 list=AWG_ENVS value=743637044
-/container envs add key=AWG_H4 list=AWG_ENVS value=863181365
-/container envs add key=AWG_JC list=AWG_ENVS value=4
-/container envs add key=AWG_JMAX list=AWG_ENVS value=266
-/container envs add key=AWG_JMIN list=AWG_ENVS value=28
+/container envs add key=AWG_CLIENT_PUBS list=AWG_ENVS value="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk=,dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs="
+/container envs add key=AWG_H1 list=AWG_ENVS value=3217291027-3217291088
+/container envs add key=AWG_H2 list=AWG_ENVS value=2047988132-2047988169
+/container envs add key=AWG_H3 list=AWG_ENVS value=1815312383-1815312430
+/container envs add key=AWG_H4 list=AWG_ENVS value=4005584512-4005584569
+/container envs add key=AWG_HEADER_PROTECTION_KEY list=AWG_ENVS value="6G8R7645ZbKNjKWq/MjNZrKFg2xMD+GpCfRp5f7jcs8="
+/container envs add key=AWG_I1 list=AWG_ENVS value="<b 0x0200daa1><r 13>"
+/container envs add key=AWG_I2 list=AWG_ENVS value="<b 0x2c00a21b65><r 12>"
+/container envs add key=AWG_JC list=AWG_ENVS value=5
+/container envs add key=AWG_JMAX list=AWG_ENVS value=597
+/container envs add key=AWG_JMIN list=AWG_ENVS value=249
 /container envs add key=AWG_LISTEN list=AWG_ENVS value=:51820
 /container envs add key=AWG_LOG_LEVEL list=AWG_ENVS value=info
 /container envs add key=AWG_MODE list=AWG_ENVS value=server
 /container envs add key=AWG_REMOTE list=AWG_ENVS value=172.17.0.1:51821
-/container envs add key=AWG_S1 list=AWG_ENVS value=31
-/container envs add key=AWG_S2 list=AWG_ENVS value=37
+/container envs add key=AWG_S1 list=AWG_ENVS value=67
+/container envs add key=AWG_S2 list=AWG_ENVS value=73
+/container envs add key=AWG_S3 list=AWG_ENVS value=81
+/container envs add key=AWG_S4 list=AWG_ENVS value=16
 /container envs add key=AWG_SERVER_PUB list=AWG_ENVS value="deD+I4wpdThgAnnzhcgUrSYZBUu/WKAbPRk/V9l5SjU="
 /container envs add key=ACME_EMAIL list=CADDY_ENVS value=defm.kopcap@gmail.com
 /container envs add key=CADDY_INT_PORT list=CADDY_ENVS value=4430
@@ -285,7 +290,8 @@
 /interface list member add comment="FW: allow router cerfices from LAN" interface=docker-infrastructure-br list=list-FW-allow-router-services-LAN
 /interface ovpn-server server add mac-address=FE:65:0F:57:76:B9 name=ovpn-server1
 /interface wireguard peers add allowed-address=172.30.30.0/24,10.0.0.5/32 client-allowed-address=::/0 !client-listen-port disabled=yes endpoint-port=12000 interface=wg-to-capax name=capax persistent-keepalive=10s public-key="rUDu2JBEFFtsgr3uZTGFBvWXTXolY2hYMUQo0/lTiBI="
-/interface wireguard peers add allowed-address=10.10.10.110/32,192.168.90.0/24 !client-listen-port comment=anna interface=awg-unified name=peer2 persistent-keepalive=25s public-key="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
+/interface wireguard peers add allowed-address=10.10.10.110/32,192.168.90.0/24 comment=anna interface=awg-unified name=anna persistent-keepalive=25s public-key="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
+/interface wireguard peers add allowed-address=10.10.10.99/32 !client-listen-port comment=iPhoneAlxr interface=awg-unified name=iPhoneAlxr persistent-keepalive=25s public-key="dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs="
 /ip address add address=192.168.97.1/29 comment="local IP" interface=main-infrastructure-br network=192.168.97.0
 /ip address add address=10.255.255.1 comment="router id" interface=ospf-lo network=10.255.255.1
 /ip address add address=172.17.0.1/28 comment="docker network" interface=docker-infrastructure-br network=172.17.0.0
@@ -645,8 +651,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        5w4d03:39:36  \
-    \nTime:        2026-12-18 15:10:12  \
+    \nUptime:        5w4d08:09:36  \
+    \nTime:        2026-12-18 19:40:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
