@@ -1,4 +1,4 @@
-# 2026-12-18 14:25:22 by RouterOS 7.25.1
+# 2026-12-18 14:44:46 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -6,10 +6,21 @@
 #
 /certificate scep-server add ca-cert=ca@CHR days-valid=365 path=/scep/grant request-lifetime=5m
 /container config set layer-dir=/docker/layers memory-high=768.0MiB registry-url=https://registry-1.docker.io tmpdir=/docker/pulls
+/container envs add key=AWG_CLIENT_PUB list=AWG_ENVS value="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+/container envs add key=AWG_H1 list=AWG_ENVS value=1618093317
+/container envs add key=AWG_H2 list=AWG_ENVS value=1135112003
+/container envs add key=AWG_H3 list=AWG_ENVS value=743637044
+/container envs add key=AWG_H4 list=AWG_ENVS value=863181365
+/container envs add key=AWG_JC list=AWG_ENVS value=4
+/container envs add key=AWG_JMAX list=AWG_ENVS value=266
+/container envs add key=AWG_JMIN list=AWG_ENVS value=28
 /container envs add key=AWG_LISTEN list=AWG_ENVS value=:51820
 /container envs add key=AWG_LOG_LEVEL list=AWG_ENVS value=info
 /container envs add key=AWG_MODE list=AWG_ENVS value=server
 /container envs add key=AWG_REMOTE list=AWG_ENVS value=172.17.0.1:51821
+/container envs add key=AWG_S1 list=AWG_ENVS value=31
+/container envs add key=AWG_S2 list=AWG_ENVS value=37
+/container envs add key=AWG_SERVER_PUB list=AWG_ENVS value="deD+I4wpdThgAnnzhcgUrSYZBUu/WKAbPRk/V9l5SjU="
 /container envs add key=ACME_EMAIL list=CADDY_ENVS value=defm.kopcap@gmail.com
 /container envs add key=CADDY_INT_PORT list=CADDY_ENVS value=4430
 /container envs add key=CADDY_MAIN_PORT list=CADDY_ENVS value=1443
@@ -220,9 +231,7 @@
 /container add cmd="-config=/etc/glider/gliderfile.live" comment="Global forward-proxy" dns=1.1.1.1 interface=veth-glider layer-dir=/docker/layers logging=yes memory-high=64.0MiB memory-max=128.0MiB mountlists=GLIDER_VOLUMES name=glider remote-image=nadoo/glider:latest root-dir=/docker/depl/glider start-on-boot=yes user=0:0
 /container add check-certificate=no comment="Gitwatch autocommit utility" dns=192.168.97.1 envlists=GITWATCH_ENVS hostname=gitwatch interface=veth-gitwatch layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=GITWATCH_VOLUMES name=gitwatch remote-image=ghcr.io/gitwatch/gitwatch:latest root-dir=/docker/depl/gitwatch start-on-boot=yes user=0:0
 /container add cmd="3proxy /etc/3proxy/3proxyfile.live" comment="HTTPS forward-proxy multiuser" dns=1.1.1.1 hostname=3proxy interface=veth-3proxy layer-dir=/docker/layers logging=yes memory-high=64.0MiB memory-max=128.0MiB mountlists=3PROXY_VOLUMES name=3proxy remote-image=3proxy/3proxy:1.0.5 root-dir=/docker/depl/3proxy start-on-boot=yes user=0:0 workdir=/tmp
-/container
-# exited with status 1
-add check-certificate=no comment=awg-proxy dns=192.168.97.1 envlists=AWG_ENVS interface=veth-awg-proxy layer-dir=/docker/layers logging=yes name=awg-proxy remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/docker/runs/awg-proxy
+/container add check-certificate=no comment=awg-proxy dns=192.168.97.1 envlists=AWG_ENVS interface=veth-awg-proxy layer-dir=/docker/layers logging=yes name=awg-proxy remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/docker/runs/awg-proxy start-on-boot=yes
 /app set cinny firewall-redirects=8094:80:tcp:web
 /app set goaway container-command-lines=goaway:none:docker.io/pommee/goaway:latest
 /app set hermes-agent network-outgoing-access=no
@@ -634,8 +643,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        5w4d02:49:36  \
-    \nTime:        2026-12-18 14:20:12  \
+    \nUptime:        5w4d03:09:36  \
+    \nTime:        2026-12-18 14:40:13  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
