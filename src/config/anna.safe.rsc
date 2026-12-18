@@ -1,4 +1,4 @@
-# 2026-12-18 17:29:53 by RouterOS 7.25.1
+# 2026-12-18 17:32:58 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -603,8 +603,8 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        6d18:12:34  \
-    \nTime:        2026-12-18 17:20:12  \
+    \nUptime:        6d18:22:34  \
+    \nTime:        2026-12-18 17:30:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
