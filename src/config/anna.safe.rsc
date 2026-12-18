@@ -1,4 +1,4 @@
-# 2026-12-18 17:09:09 by RouterOS 7.25.1
+# 2026-12-18 17:14:29 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -13,7 +13,7 @@
 /certificate settings set builtin-trust-store=all
 /container config set layer-dir=/usb-docker/layers memory-high=768.0MiB registry-url=https://registry-1.docker.io tmpdir=/usb-docker/pulls
 /container envs add key=AWG_CLIENT_PUB list=AWG_ENVS value="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
-/container envs add key=AWG_DNS list=AWG_ENVS value=1.1.1.1
+/container envs add key=AWG_DNS list=AWG_ENVS value=172.17.1.1
 /container envs add key=AWG_H1 list=AWG_ENVS value=1618093317
 /container envs add key=AWG_H2 list=AWG_ENVS value=1135112003
 /container envs add key=AWG_H3 list=AWG_ENVS value=743637044
@@ -498,6 +498,7 @@
 /ip firewall address-list add address=192.168.168.0/24 list=alist-fw-winbox-allow
 /ip firewall address-list add address=192.168.80.0/24 comment=chain-docker-gw-transit list=alist-fw-containers
 /ip firewall address-list add address=46.39.51.193 list=alist-nat-external-ip
+/ip firewall address-list add address=172.17.1.2 comment="awg-proxy veth" list=alist-awg-proxy
 /ip firewall layer7-protocol add name="resolve local" regexp=".home|[0-9]+.[0-9]+.168.192.in-addr.arpa"
 /ip firewall service-port set tftp disabled=yes
 /ip firewall service-port set h323 disabled=yes
@@ -602,8 +603,8 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        6d17:52:34  \
-    \nTime:        2026-12-18 17:00:12  \
+    \nUptime:        6d18:02:34  \
+    \nTime:        2026-12-18 17:10:11  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -5962,7 +5963,7 @@
     \n-syslog.listenAddr.udp=:5140 -syslog.extraFields.udp='{\"env\":\"docker\"}' -syslog.ignoreFields.udp='[\"facility_keyword\", \"priority\", \"facility\", \"severity\"]' -syslog.streamFields.udp='[\"hostname\",\"env\", \"app_name\"]'" comment="Victoria logging UI and storage" dns=192.168.80.1 hosts=victoria-logs:192.168.80.160 interface=veth-victoria-logs layer-dir=/usb-docker/layers logging=yes mountlists=VICTORIA_MOUNTS name=victoria-logs remote-image=docker.io/victoriametrics/victoria-logs:latest root-dir=/usb-docker/rootfs/victoria-s start-on-boot=yes stop-time=30s workdir=/
 /container add check-certificate=no cmd="serve --config /data/netro-config.toml" comment="Netronome SpeedTest monitor with history" dns=192.168.80.1 envlists=NETRONOM_ENVS hostname=netronome interface=veth-netronome layer-dir=/usb-docker/layers logging=yes mountlists=NETRONOME_MOUNTS name=netronome remote-image=ghcr.io/autobrr/netronome:latest root-dir=/usb-docker/rootfs/netronome-s start-on-boot=yes
 /container add check-certificate=no cmd="-debug -K u -a 5 --auto=none -Kt,h -d1 -s0+s -d3+s -s6+s -d9+s -s12+s -d15+s -s20+s -d25+s -s30+s -d35+s -An -Ku -a1 -An" comment="YouTube freedom" dns=192.168.80.1 envlists=BYEDPI_QUIC_REJECT interface=byedpi-tunnel layer-dir=/usb-docker/layers logging=yes name=byedpi remote-image=registry-1.docker.io/wiktorbgu/byedpi-hev-socks5-tunnel:redirect root-dir=/usb-docker/rootfs/byedpi-s start-on-boot=yes workdir=/
-/container add check-certificate=no comment=awg-proxy dns=1.1.1.1 envlists=AWG_ENVS interface=veth-awg-proxy layer-dir=/usb-docker/layers logging=yes name=awg-proxy remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/usb-docker/rootfs/awg-proxy start-on-boot=yes
+/container add check-certificate=no comment=awg-proxy dns=172.17.1.1 envlists=AWG_ENVS interface=veth-awg-proxy layer-dir=/usb-docker/layers logging=yes name=awg-proxy remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/usb-docker/rootfs/awg-proxy start-on-boot=yes
 /disk add comment=Ramdisk slot=RAM tmpfs-max-size=40000000 type=tmpfs
 /disk add disabled=yes slot=sshfs sshfs-address=185.13.148.14 sshfs-path=/REPO sshfs-port=2223 sshfs-user=automation type=sshfs
 /disk set transcend slot=transcend
@@ -6252,6 +6253,9 @@
 /ip firewall filter add action=passthrough chain=forward comment=DUMMY8 src-address-list=alist-fw-empty-dummy
 /ip firewall filter add action=drop chain=forward comment="WAN static-routes intruders not DSTNATed drop" connection-nat-state=dstnat connection-state=new in-interface="wan A" log=yes log-prefix="#DROP UNKNOWN (FWD/no DSTN)"
 /ip firewall filter add action=drop chain=forward comment="Drop all other LAN Traffic" log=yes log-prefix="#DROP UNKNOWN (FWD)"
+/ip firewall filter add action=jump chain=input comment=chain-awg-proxy-dns dst-port=53 jump-target=chain-awg-proxy-dns protocol=udp src-address-list=alist-awg-proxy
+/ip firewall filter add action=accept chain=chain-awg-proxy-dns comment=chain-awg-proxy-dns-accept dst-port=53 protocol=udp src-address-list=alist-awg-proxy
+/ip firewall filter add action=return chain=chain-awg-proxy-dns comment=chain-awg-proxy-dns
 /ip firewall filter add action=drop chain=input comment="Drop all other WAN Traffic" log=yes log-prefix="#DROP UNKNOWN (INPUT)"
 /ip firewall mangle add action=change-mss chain=forward comment="DPI Hack: specific  for TVs to fix mss" dst-address-list=alist-mangle-byedpi-YT-TV new-mss=88 protocol=tcp src-address-list=alist-mangle-byedpi-container tcp-flags=syn
 /ip firewall mangle add action=jump chain=prerouting comment=dpi-hack-chain-set-cmark connection-mark=no-mark in-interface-list=list-mangle-redirect-byedpi jump-target=dpi-hack-chain-set-cmark
@@ -6295,6 +6299,7 @@
 /ip firewall nat add action=accept chain=srcnat comment="accept tunnel traffic (sites)" dst-address-list=alist-mangle-vpn
 /ip firewall nat add action=accept chain=dstnat comment="accept tunnel traffic" dst-address-list=alist-nat-local-subnets src-address-list=alist-fw-vpn-subnets
 /ip firewall nat add action=masquerade chain=srcnat comment="VPN masq (pure L2TP, w/o IPSEC)" out-interface-list=list-l2tp-tunnels
+/ip firewall nat add action=masquerade chain=srcnat comment=awg-proxy-masq out-interface="wan A" src-address=172.17.1.0/30
 /ip firewall nat add action=masquerade chain=srcnat comment="all WAN allowed" dst-address-list=!alist-fw-vpn-subnets out-interface="wan A"
 /ip ipsec policy set 0 disabled=yes proposal="IPSEC IKEv2 VPN PHASE2 MIKROTIK"
 /ip ipsec policy add comment="Common IPSEC TRANSPORT (outer-tunnel encryption)" disabled=yes dst-port=1701 peer=CHR-external proposal="IPSEC IKEv2 VPN PHASE2 MIKROTIK" protocol=udp src-port=1701
