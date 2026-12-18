@@ -1,4 +1,4 @@
-# 2026-12-16 21:13:10 by RouterOS 7.25.1
+# 2026-12-18 17:09:09 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -12,6 +12,22 @@
 /caps-man security add authentication-types="" comment="2GHz/5GHz FREE" encryption="" group-key-update=5m name=guest
 /certificate settings set builtin-trust-store=all
 /container config set layer-dir=/usb-docker/layers memory-high=768.0MiB registry-url=https://registry-1.docker.io tmpdir=/usb-docker/pulls
+/container envs add key=AWG_CLIENT_PUB list=AWG_ENVS value="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
+/container envs add key=AWG_DNS list=AWG_ENVS value=1.1.1.1
+/container envs add key=AWG_H1 list=AWG_ENVS value=1618093317
+/container envs add key=AWG_H2 list=AWG_ENVS value=1135112003
+/container envs add key=AWG_H3 list=AWG_ENVS value=743637044
+/container envs add key=AWG_H4 list=AWG_ENVS value=863181365
+/container envs add key=AWG_JC list=AWG_ENVS value=4
+/container envs add key=AWG_JMAX list=AWG_ENVS value=266
+/container envs add key=AWG_JMIN list=AWG_ENVS value=28
+/container envs add key=AWG_LISTEN list=AWG_ENVS value=:51820
+/container envs add key=AWG_LOG_LEVEL list=AWG_ENVS value=info
+/container envs add key=AWG_MODE list=AWG_ENVS value=normal
+/container envs add key=AWG_REMOTE list=AWG_ENVS value=usetheforce.io:51820
+/container envs add key=AWG_S1 list=AWG_ENVS value=31
+/container envs add key=AWG_S2 list=AWG_ENVS value=37
+/container envs add key=AWG_SERVER_PUB list=AWG_ENVS value="deD+I4wpdThgAnnzhcgUrSYZBUu/WKAbPRk/V9l5SjU="
 /container envs add key=QUIC list=BYEDPI_QUIC_REJECT value=REJECT
 /container envs add key=NETRONOME__AUTH_WHITELIST list=NETRONOM_ENVS value=0.0.0.0/0
 /container envs add key=NETRONOME__HOST list=NETRONOM_ENVS value=0.0.0.0
@@ -425,7 +441,6 @@
 /ip firewall address-list add address=192.168.90.0/24 list=alist-nat-local-subnets
 /ip firewall address-list add address=100.64.0.0/10 comment="RFC 6598 (Shared Address Space)" list=alist-fw-rfc-special
 /ip firewall address-list add address=169.254.0.0/16 comment="RFC 3927 (Dynamic Configuration of IPv4 Link-Local Addresses)" list=alist-fw-rfc-special
-/ip firewall address-list add address=172.16.0.0/12 comment="RFC 1918 (Private Use IP Space)" list=alist-fw-rfc-special
 /ip firewall address-list add address=192.0.0.0/24 comment="RFC 6890 (IETF Protocol Assingments)" list=alist-fw-rfc-special
 /ip firewall address-list add address=192.0.2.0/24 comment="RFC 5737 (Test-Net-1)" list=alist-fw-rfc-special
 /ip firewall address-list add address=198.18.0.0/15 comment="RFC 2544 (Benchmarking)" list=alist-fw-rfc-special
@@ -569,6 +584,7 @@
 /routing id add comment="OSPF Common for main routing table" disabled=no id=10.255.0.3 name=anna-main-10.255.0.3 select-dynamic-id=""
 /routing table add comment="tunnel swing" fib name=rmark-vpn-redirect
 /routing table add comment="dpi swing" disabled=no fib name=rmark-docker-redirect
+/routing table add comment="awg to chr" fib name=rmark-awg
 /routing bgp instance add as=64555 ignore-as-path-len=yes name=bgp-instance-1 router-id=46.39.51.221
 /routing bgp instance add as=65001 disabled=no ignore-as-path-len=no name=inject-into-vpn router-id=46.39.51.221 routing-table=rmark-vpn-redirect
 /routing bgp template set default as=65001 disabled=yes
@@ -586,8 +602,8 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        4d22:02:34  \
-    \nTime:        2026-12-16 21:10:12  \
+    \nUptime:        6d17:52:34  \
+    \nTime:        2026-12-18 17:00:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -5865,13 +5881,14 @@
 /system logging add action=AuthDiskLog regex="^.*login.*\$"
 /system logging add action=VictoriaRemoteLog topics=error,!ipsec
 /system logging add action=VictoriaRemoteLog prefix=AUTH regex="^.*login.*\$"
-/system logging add topics=netwatch
 /system logging add action=VictoriaRemoteLog topics=l2tp,!packet,!debug,!raw,!info
 /system logging add action=NetinstallOnscreenLog topics=netinstall
 /system logging add action=VictoriaRemoteLog topics=caps
 /system logging add action=VictoriaRemoteSyslog prefix=victoria regex="^.*victoria-logs.*\$" topics=container
 /system logging add action=VictoriaRemoteSyslog prefix=netronome regex="^.*netronome.*\$" topics=container
 /system logging add action=VictoriaRemoteLog topics=wireless
+/system logging add topics=netwatch
+/system logging add action=VictoriaRemoteSyslog prefix=awg-proxy regex="^.*awg-proxy.*\$" topics=container
 /tool bandwidth-server set enabled=no
 /tool e-mail set from=defm.kopcap@gmail.com port=587 server=smtp.gmail.com tls=yes user=defm.kopcap@gmail.com
 /tool graphing set page-refresh=50
@@ -5933,8 +5950,10 @@
 /interface ethernet set [ find default-name=sfp-sfpplus1 ] disabled=yes l2mtu=1514 name=optic
 /interface ethernet set [ find default-name=ether1 ] comment="Trivial WAN" l2mtu=1514 mac-address=20:CF:30:DE:7B:2A name="wan A" poe-out=off
 /interface veth add address=192.168.80.2/24 container-mac-address=48:01:92:49:E4:C5 dhcp=no gateway=192.168.80.1 gateway6="" mac-address=48:01:92:49:E4:C4 name=byedpi-tunnel
+/interface veth add address=172.17.1.2/30 comment=awg-proxy container-mac-address=4E:34:FF:3C:87:2E dhcp=no gateway=172.17.1.1 gateway6="" mac-address=4E:34:FF:3C:87:2D name=veth-awg-proxy
 /interface veth add address=192.168.80.166/24 container-mac-address=1C:07:AE:7C:99:BE dhcp=no gateway=192.168.80.1 gateway6="" mac-address=1C:07:AE:7C:99:BD name=veth-netronome
 /interface veth add address=192.168.80.160/24 container-mac-address=44:D9:9B:83:FB:91 dhcp=no gateway=192.168.80.1 gateway6="" mac-address=44:D9:9B:83:FB:90 name=veth-victoria-logs
+/interface wireguard add comment=awg-to-chr listen-port=51822 mtu=1420 name=awg-to-chr
 /caps-man manager interface set [ find default=yes ] comment="Deny CapsMan on All"
 /caps-man manager interface add comment="Deny WAN CapsMan" disabled=no forbid=yes interface="wan A"
 /caps-man manager interface add comment="Do CapsMan on private" disabled=no interface=main-infrastructure-br
@@ -5943,6 +5962,7 @@
     \n-syslog.listenAddr.udp=:5140 -syslog.extraFields.udp='{\"env\":\"docker\"}' -syslog.ignoreFields.udp='[\"facility_keyword\", \"priority\", \"facility\", \"severity\"]' -syslog.streamFields.udp='[\"hostname\",\"env\", \"app_name\"]'" comment="Victoria logging UI and storage" dns=192.168.80.1 hosts=victoria-logs:192.168.80.160 interface=veth-victoria-logs layer-dir=/usb-docker/layers logging=yes mountlists=VICTORIA_MOUNTS name=victoria-logs remote-image=docker.io/victoriametrics/victoria-logs:latest root-dir=/usb-docker/rootfs/victoria-s start-on-boot=yes stop-time=30s workdir=/
 /container add check-certificate=no cmd="serve --config /data/netro-config.toml" comment="Netronome SpeedTest monitor with history" dns=192.168.80.1 envlists=NETRONOM_ENVS hostname=netronome interface=veth-netronome layer-dir=/usb-docker/layers logging=yes mountlists=NETRONOME_MOUNTS name=netronome remote-image=ghcr.io/autobrr/netronome:latest root-dir=/usb-docker/rootfs/netronome-s start-on-boot=yes
 /container add check-certificate=no cmd="-debug -K u -a 5 --auto=none -Kt,h -d1 -s0+s -d3+s -s6+s -d9+s -s12+s -d15+s -s20+s -d25+s -s30+s -d35+s -An -Ku -a1 -An" comment="YouTube freedom" dns=192.168.80.1 envlists=BYEDPI_QUIC_REJECT interface=byedpi-tunnel layer-dir=/usb-docker/layers logging=yes name=byedpi remote-image=registry-1.docker.io/wiktorbgu/byedpi-hev-socks5-tunnel:redirect root-dir=/usb-docker/rootfs/byedpi-s start-on-boot=yes workdir=/
+/container add check-certificate=no comment=awg-proxy dns=1.1.1.1 envlists=AWG_ENVS interface=veth-awg-proxy layer-dir=/usb-docker/layers logging=yes name=awg-proxy remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/usb-docker/rootfs/awg-proxy start-on-boot=yes
 /disk add comment=Ramdisk slot=RAM tmpfs-max-size=40000000 type=tmpfs
 /disk add disabled=yes slot=sshfs sshfs-address=185.13.148.14 sshfs-path=/REPO sshfs-port=2223 sshfs-user=automation type=sshfs
 /disk set transcend slot=transcend
@@ -6015,12 +6035,15 @@
 /interface wifi capsman set interfaces=list-capsman upgrade-policy=none
 /interface wifi datapath add bridge=main-infrastructure-br comment=private disabled=no interface-list=list-2ghz-caps-private name=via-CAP-itself-private traffic-processing=on-cap
 /interface wifi datapath add bridge=guest-infrastructure-br client-isolation=yes comment=guest disabled=no interface-list=list-2ghz-caps-guest name=via-CAP-itself-guest traffic-processing=on-cap
+/interface wireguard peers add allowed-address=0.0.0.0/0 !client-listen-port comment=awg-proxy endpoint-address=172.17.1.2 endpoint-port=51820 interface=awg-to-chr name=peer1 persistent-keepalive=25s public-key="deD+I4wpdThgAnnzhcgUrSYZBUu/WKAbPRk/V9l5SjU="
 /ip address add address=192.168.90.1/24 comment="local ip" interface=main-infrastructure-br network=192.168.90.0
 /ip address add address=192.168.98.1/24 comment="local guest" interface=guest-infrastructure-br network=192.168.98.0
 /ip address add address=10.255.255.3 comment="ospf router-id binding" interface=ospf-loopback-br network=10.255.255.3
 /ip address add address=192.168.80.1/24 comment="docker network" interface=docker-infrastructure-br network=192.168.80.0
 /ip address add address=10.255.0.3 comment="ospf router-id binding for vpn routing table" interface=ospf-loopback-br network=10.255.0.3
 /ip address add address=192.168.168.1/24 comment="netinstall static" interface=adm-netinstall-br network=192.168.168.0
+/ip address add address=172.17.1.1/30 comment="awg-proxy gateway" interface=veth-awg-proxy network=172.17.1.0
+/ip address add address=10.10.10.110 comment=awg-to-chr interface=awg-to-chr network=10.10.10.100
 /ip arp add address=192.168.90.40 comment=NAS interface=main-infrastructure-br mac-address=00:11:32:2C:A7:85
 /ip arp add address=192.168.90.10 comment="capxl(wire)" interface=main-infrastructure-br mac-address=18:FD:74:94:FD:70
 /ip arp add address=192.168.90.70 comment="miniAlx (wire)" interface=main-infrastructure-br mac-address=10:DD:B1:9E:19:5E
@@ -6279,6 +6302,7 @@
 /ip ipsec policy group add name=inside-ipsec-encryption
 /ip ipsec policy group add name=outside-ipsec-encryption
 /ip route add comment=GLOBAL-BYE-DPI disabled=no distance=1 dst-address=0.0.0.0/0 gateway=192.168.80.2%docker-infrastructure-br routing-table=rmark-docker-redirect scope=30 target-scope=10
+/ip route add comment="awg default" dst-address=0.0.0.0/0 gateway=awg-to-chr routing-table=rmark-awg
 /ip upnp set show-dummy-rule=no
 /ipv6 nd set [ find default=yes ] advertise-mac-address=no disabled=yes
 /ppp profile add address-list=alist-l2tp-active-clients change-tcp-mss=no comment=to-CHR interface-list=list-l2tp-tunnels local-address=10.0.0.3 name=l2tp-no-encrypt-site2site only-one=no remote-address=10.0.0.1 use-ipv6=no
@@ -6361,6 +6385,7 @@
 /queue simple add comment=dtq,6C:1F:F7:60:69:71,NWS-046 name="TABLE(wire)(GUEST)@guest-dhcp-server (6C:1F:F7:60:69:71)" queue=default/default target=192.168.98.240/32 total-queue=default
 /queue simple add comment=dtq,C8:CB:9E:B1:2E:E3,El-WorkePlace name="ElviraAsus@main-dhcp-server (C8:CB:9E:B1:2E:E3)" queue=default/default target=192.168.90.90/32 total-queue=default
 /queue simple add comment=dtq,C8:CB:9E:B1:2E:E3, name="ElviraAsus(blocked)@guest-dhcp-server (C8:CB:9E:B1:2E:E3)" queue=default/default target=192.168.98.90/32 total-queue=default
+/queue simple add comment=dtq,4C:5F:70:97:DD:99,NWS-046 name="NWS-046@guest-dhcp-server (4C:5F:70:97:DD:99)" queue=default/default target=192.168.98.237/32 total-queue=default
 /queue tree add comment="FILE download control" name="Total Bandwidth" parent=global queue=default
 /queue tree add name=RAR packet-mark=rar-mark parent="Total Bandwidth" queue=default
 /queue tree add name=EXE packet-mark=exe-mark parent="Total Bandwidth" queue=default
