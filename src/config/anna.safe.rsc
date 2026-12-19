@@ -1,4 +1,4 @@
-# 2026-12-18 21:48:10 by RouterOS 7.25.1
+# 2026-12-19 18:00:13 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -539,6 +539,7 @@
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://netro.anna.home ip-address=192.168.80.166 port=7575 sni=netro.anna.home
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://webfig.anna.home ip-address=192.168.90.1 port=80 sni=webfig.anna.home
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://hermes.anna.home ip-address=192.168.90.70 port=5002 sni=hermes.anna.home
+/ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://headroom.anna.home ip-address=192.168.90.70 port=5003 sni=headroom.anna.home
 /ip service set ftp disabled=yes
 /ip service set telnet disabled=yes
 /ip service set reverse-proxy available-from=192.168.90.0/24 certificate=C.anna.proxy@CHR tls-version=only-1.2
@@ -608,8 +609,8 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        6d22:32:34  \
-    \nTime:        2026-12-18 21:40:12  \
+    \nUptime:        1w18:52:35  \
+    \nTime:        2026-12-19 18:00:13  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -5976,7 +5977,7 @@
 /disk add comment="FTP storage 100GB" parent=transcend partition-number=3 partition-offset=101000085504 partition-size=100000000000 slot=usb-sftp type=partition
 /disk add comment="Addtitional storage" parent=transcend partition-number=4 partition-offset=201000091648 partition-size=55060332544 slot=usb-reserved type=partition
 /disk settings set auto-media-interface=main-infrastructure-br
-/ip smb set domain=HNW enabled=yes interfaces=main-infrastructure-br
+/ip smb set domain=HNW enabled=yes interfaces=main-infrastructure-br,guest-infrastructure-br
 /interface l2tp-server server set keepalive-timeout=disabled
 /interface list member add comment="MGTS, GPON via Huawei" interface="wan A" list=list-untrusted
 /interface list member add comment="GUEST WLAN" interface=guest-infrastructure-br list=list-guest-wireless
@@ -6195,7 +6196,7 @@
 /ip firewall filter add action=accept chain=chain-router-services-lan comment="DHCP clients to server" dst-port=67,68 protocol=udp
 /ip firewall filter add action=accept chain=chain-router-services-lan comment="NTP clients to server" dst-port=123 protocol=udp
 /ip firewall filter add action=accept chain=chain-router-services-lan comment="reverse-proxy clients to server (w/o guest)" dst-port=443 in-interface=!guest-infrastructure-br protocol=tcp
-/ip firewall filter add action=accept chain=chain-router-services-lan comment="smb clients to server (w/o guest)" dst-port=445 in-interface=!guest-infrastructure-br protocol=tcp
+/ip firewall filter add action=accept chain=chain-router-services-lan comment="smb clients to server (w/o guest)" dst-port=445 protocol=tcp
 /ip firewall filter add action=accept chain=chain-router-services-lan comment="www-ssl clients to server (w/o guest)" dst-port=4443 in-interface=!guest-infrastructure-br protocol=tcp
 /ip firewall filter add action=accept chain=chain-router-services-lan comment="DNS clients to server" dst-port=53 protocol=udp
 /ip firewall filter add action=accept chain=chain-router-services-lan comment="DNS clients to server" dst-port=53 protocol=tcp
@@ -6394,7 +6395,6 @@
 /queue simple add comment=dtq,6C:1F:F7:60:69:71,NWS-046 name="TABLE(wire)(GUEST)@guest-dhcp-server (6C:1F:F7:60:69:71)" queue=default/default target=192.168.98.240/32 total-queue=default
 /queue simple add comment=dtq,C8:CB:9E:B1:2E:E3,El-WorkePlace name="ElviraAsus@main-dhcp-server (C8:CB:9E:B1:2E:E3)" queue=default/default target=192.168.90.90/32 total-queue=default
 /queue simple add comment=dtq,C8:CB:9E:B1:2E:E3, name="ElviraAsus(blocked)@guest-dhcp-server (C8:CB:9E:B1:2E:E3)" queue=default/default target=192.168.98.90/32 total-queue=default
-/queue simple add comment=dtq,4C:5F:70:97:DD:99,NWS-046 name="NWS-046@guest-dhcp-server (4C:5F:70:97:DD:99)" queue=default/default target=192.168.98.237/32 total-queue=default
 /queue tree add comment="FILE download control" name="Total Bandwidth" parent=global queue=default
 /queue tree add name=RAR packet-mark=rar-mark parent="Total Bandwidth" queue=default
 /queue tree add name=EXE packet-mark=exe-mark parent="Total Bandwidth" queue=default
