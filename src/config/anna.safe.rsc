@@ -1,4 +1,4 @@
-# 2026-12-19 22:53:00 by RouterOS 7.25.1
+# 2026-12-19 23:24:49 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -609,8 +609,8 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        00:17:34  \
-    \nTime:        2026-12-19 22:50:13  \
+    \nUptime:        00:47:34  \
+    \nTime:        2026-12-19 23:20:13  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -6296,8 +6296,8 @@
 /ip firewall nat add action=masquerade chain=masq-docker-chain comment=masq-docker-chain-ANY dst-address-list=alist-mangle-byedpi
 /ip firewall nat add action=return chain=masq-docker-chain comment=masq-docker-chain
 /ip firewall nat add action=jump chain=dstnat comment="port-rdr-docker-chain (internal)" dst-address-list=alist-nat-192.168.90.1 in-interface-list=list-router-input-services jump-target=port-rdr-docker-chain
-/ip firewall nat add action=jump chain=dstnat comment="port-rdr-docker-chain (l2tp)" dst-address-list=alist-nat-192.168.90.1 in-interface-list=list-l2tp-tunnels jump-target=port-rdr-docker-chain
 /ip firewall nat add action=dst-nat chain=port-rdr-docker-chain comment="port-rdr-docker-chain-victorialogs-syslog (w/o guest)" dst-port=514,5140 in-interface=!guest-infrastructure-br protocol=udp to-addresses=172.16.16.160
+/ip firewall nat add action=jump chain=dstnat comment="port-rdr-docker-chain (l2tp)" dst-address-list=alist-nat-192.168.90.1 in-interface-list=list-l2tp-tunnels jump-target=port-rdr-docker-chain
 /ip firewall nat add action=return chain=port-rdr-docker-chain comment=port-rdr-docker-chain
 /ip firewall nat add action=accept chain=srcnat comment="accept tunnel traffic" dst-address-list=alist-fw-vpn-subnets src-address-list=alist-nat-local-subnets
 /ip firewall nat add action=accept chain=srcnat comment="accept tunnel traffic (sites)" dst-address-list=alist-mangle-vpn
