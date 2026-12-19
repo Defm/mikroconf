@@ -1,4 +1,4 @@
-# 2026-12-19 19:21:42 by RouterOS 7.25.1
+# 2026-12-19 19:25:49 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -100,7 +100,7 @@
 /ip dhcp-server option add code=6 comment="Custom DNS - Alice smart box hack " force=yes name=CustomDNSServer_Alice2Hack value="'179.254.167.126'"
 /ip dhcp-server option add code=121 comment="Static classless route to 192.168.90.0/24 via 192.168.168.161" name=Explicit_Static_Route value=0x18C0A858C0A8A8A1
 /ip dhcp-server option sets add name=ReconfigureOpts options=CustomDNSServer_Alice2Hack
-/ip dhcp-server network add address=192.168.80.160/28 caps-manager=192.168.80.1 comment=Containers dhcp-option=DomainName_Windows,DomainName_LinuxMac dns-server=192.168.80.1 gateway=192.168.80.1 netmask=24 ntp-server=192.168.80.1
+/ip dhcp-server network add address=172.16.16.128/26 caps-manager=172.16.16.130 comment=Containers dhcp-option=DomainName_Windows,DomainName_LinuxMac dns-server=172.16.16.130 gateway=172.16.16.130 netmask=26 ntp-server=172.16.16.130
 /ip dhcp-server network add address=192.168.90.0/27 caps-manager=192.168.90.1 comment="Network devices, CCTV" dhcp-option=DomainName_Windows,DomainName_LinuxMac dns-server=192.168.90.1 gateway=192.168.90.1 netmask=24 ntp-server=192.168.90.1
 /ip dhcp-server network add address=192.168.90.32/27 caps-manager=192.168.90.1 comment="Virtual machines" dhcp-option=DomainName_Windows,DomainName_LinuxMac dns-server=192.168.90.1 gateway=192.168.90.1 netmask=24 ntp-server=192.168.90.1
 /ip dhcp-server network add address=192.168.90.64/26 caps-manager=192.168.90.1 comment="Mac, Pc" dhcp-option=DomainName_Windows,DomainName_LinuxMac dns-server=192.168.90.1 gateway=192.168.90.1 netmask=24 ntp-server=192.168.90.1
@@ -131,7 +131,7 @@
 /ip dns static add address=192.168.90.10 name=capxl.home type=A
 /ip dns static add cname=capxl.home name=capxl type=CNAME
 /ip dns static add address=192.168.90.100 name=hare.home ttl=5m type=A
-/ip dns static add address=192.168.80.160 name=victoria.home ttl=5m type=A
+/ip dns static add address=172.16.16.160 name=victoria.home ttl=5m type=A
 /ip dns static add cname=victoria.home name=victoria ttl=5m type=CNAME
 /ip dns static add address=192.168.90.165 name=nspanel.home type=A
 /ip dns static add cname=nspanel.home name=nspanel type=CNAME
@@ -474,7 +474,7 @@
 /ip firewall address-list add address=autodesk.com disabled=yes list=alist-mangle-vpn-tunneled-sites
 /ip firewall address-list add address=accounts.autodesk.com disabled=yes list=alist-mangle-vpn-tunneled-sites
 /ip firewall address-list add address=binaryronin.io disabled=yes list=alist-mangle-vpn-tunneled-sites
-/ip firewall address-list add address=192.168.80.2 list=alist-mangle-docker-space
+/ip firewall address-list add address=172.16.16.140 list=alist-mangle-docker-space
 /ip firewall address-list add address=92.204.208.0/20 comment=alist-mangle-TG-20260416-164500 list=alist-mangle-TG
 /ip firewall address-list add address=95.161.64.0/20 comment=alist-mangle-TG-20260416-164500 list=alist-mangle-TG
 /ip firewall address-list add address=149.154.164.0/22 comment=alist-mangle-TG-20260416-180000 list=alist-mangle-TG
@@ -499,9 +499,9 @@
 /ip firewall address-list add address=10.104.0.0/16 list=alist-office-ovpn
 /ip firewall address-list add address=192.168.90.0/24 list=alist-fw-ssh-allow
 /ip firewall address-list add address=192.168.90.0/24 list=alist-fw-winbox-allow
-/ip firewall address-list add address=192.168.80.0/24 list=alist-fw-winbox-allow
+/ip firewall address-list add address=172.16.16.128/26 list=alist-fw-winbox-allow
 /ip firewall address-list add address=192.168.168.0/24 list=alist-fw-winbox-allow
-/ip firewall address-list add address=192.168.80.0/24 comment=chain-docker-gw-transit list=alist-fw-containers
+/ip firewall address-list add address=172.16.16.128/26 comment=chain-docker-gw-transit list=alist-fw-containers
 /ip firewall address-list add address=46.39.51.193 list=alist-nat-external-ip
 /ip firewall address-list add address=172.17.1.2 comment="awg-proxy veth" list=alist-awg-proxy
 /ip firewall layer7-protocol add name="resolve local" regexp=".home|[0-9]+.[0-9]+.168.192.in-addr.arpa"
@@ -524,19 +524,19 @@
 /ip pool add name=pool-guest ranges=192.168.98.224-192.168.98.240
 /ip pool add name=pool-virtual-machines ranges=192.168.90.0/26
 /ip pool add name=pool-vendor ranges=192.168.90.8-192.168.90.10
-/ip pool add name=pool-containers ranges=192.168.80.160/28
+/ip pool add name=pool-containers ranges=172.16.16.140,172.16.16.150,172.16.16.160,172.16.16.170,172.16.16.180,172.16.16.190
 /ip pool add name=pool-netinstall ranges=192.168.168.160/28
 /ip ipsec mode-config set [ find default=yes ] connection-mark=cmark-tunnel-connection src-address-list=alist-mangle-vpn-tunneled-sites
 /ip proxy set cache-administrator=defm.kopcap@gmail.com max-client-connections=10 max-fresh-time=20m max-server-connections=10 parent-proxy=0.0.0.0 port=8888 serialize-connections=yes
 /ip smb users set [ find default=yes ] read-only=no
 /ip smb shares set [ find default=yes ] directory=/usb-sftp/public disabled=no
-/ip socksify add disabled=no name=byedpi socks5-server=192.168.80.2
+/ip socksify add disabled=no name=byedpi socks5-server=172.16.16.140
 /ip ssh set ciphers=aes-gcm,aes-ctr known-hosts-validation=no strong-crypto=yes
 /ip tftp add real-filename=NAS/ req-filename=.*
-/ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://victoria.anna.home ip-address=192.168.80.160 port=9428 sni=victoria.anna.home
+/ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://victoria.anna.home ip-address=172.16.16.160 port=9428 sni=victoria.anna.home
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://wiren.anna.home ip-address=192.168.90.3 port=80 sni=wiren.anna.home
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://sprut.anna.home ip-address=192.168.90.3 port=7777 sni=sprut.anna.home
-/ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://netro.anna.home ip-address=192.168.80.166 port=7575 sni=netro.anna.home
+/ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://netro.anna.home ip-address=172.16.16.150 port=7575 sni=netro.anna.home
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://webfig.anna.home ip-address=192.168.90.1 port=80 sni=webfig.anna.home
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://hermes.anna.home ip-address=192.168.90.70 port=5002 sni=hermes.anna.home
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://headroom.anna.home ip-address=192.168.90.70 port=5003 sni=headroom.anna.home
@@ -5955,19 +5955,19 @@
 /interface ethernet set [ find default-name=ether8 ] l2mtu=1514 loop-protect=on name="lan G"
 /interface ethernet set [ find default-name=sfp-sfpplus1 ] disabled=yes l2mtu=1514 name=optic
 /interface ethernet set [ find default-name=ether1 ] comment="Trivial WAN" l2mtu=1514 mac-address=20:CF:30:DE:7B:2A name="wan A" poe-out=off
-/interface veth add address=192.168.80.2/24 container-mac-address=48:01:92:49:E4:C5 dhcp=no gateway=192.168.80.1 gateway6="" mac-address=48:01:92:49:E4:C4 name=byedpi-tunnel
+/interface veth add address="" container-mac-address=48:01:92:49:E4:C5 dhcp=yes gateway="" gateway6="" mac-address=48:01:92:49:E4:C4 name=byedpi-tunnel
 /interface veth add address=172.17.1.2/30 comment=awg-proxy container-mac-address=4E:34:FF:3C:87:2E dhcp=no gateway=172.17.1.1 gateway6="" mac-address=4E:34:FF:3C:87:2D name=veth-awg-proxy
-/interface veth add address=192.168.80.166/24 container-mac-address=1C:07:AE:7C:99:BE dhcp=no gateway=192.168.80.1 gateway6="" mac-address=1C:07:AE:7C:99:BD name=veth-netronome
-/interface veth add address=192.168.80.160/24 container-mac-address=44:D9:9B:83:FB:91 dhcp=no gateway=192.168.80.1 gateway6="" mac-address=44:D9:9B:83:FB:90 name=veth-victoria-logs
+/interface veth add address="" container-mac-address=1C:07:AE:7C:99:BE dhcp=yes gateway="" gateway6="" mac-address=1C:07:AE:7C:99:BD name=veth-netronome
+/interface veth add address="" container-mac-address=44:D9:9B:83:FB:91 dhcp=yes gateway="" gateway6="" mac-address=44:D9:9B:83:FB:90 name=veth-victoria-logs
 /interface wireguard add comment=awg-to-chr listen-port=51822 mtu=1420 name=awg-to-chr
 /caps-man manager interface set [ find default=yes ] comment="Deny CapsMan on All"
 /caps-man manager interface add comment="Deny WAN CapsMan" disabled=no forbid=yes interface="wan A"
 /caps-man manager interface add comment="Do CapsMan on private" disabled=no interface=main-infrastructure-br
 /caps-man manager interface add comment="Do CapsMan on guest" disabled=no interface=guest-infrastructure-br
 /container add check-certificate=no cmd="-syslog.timezone=\"Europe/Moscow\" -syslog.listenAddr.udp=:514 -syslog.useRemoteIP.udp=true -defaultMsgValue=\"CEF stub\" -syslog.extraFields.udp='{\"env\": \"routeros\", \"app_name\":\"routeros\"}' -syslog.ignoreFields.udp='[\"cef.device_event_class_id\", \"cef.device_product\", \"cef.device_version\", \"cef.device_vendor\", \"cef.version\", \"cef.extension.dvchost\", \"cef.extension.dvc\", \"cef.severity\"]' -syslog.streamFields.udp='[\"hostname\",\"env\", \"app_name\"]'\
-    \n-syslog.listenAddr.udp=:5140 -syslog.extraFields.udp='{\"env\":\"docker\"}' -syslog.ignoreFields.udp='[\"facility_keyword\", \"priority\", \"facility\", \"severity\"]' -syslog.streamFields.udp='[\"hostname\",\"env\", \"app_name\"]'" comment="Victoria logging UI and storage" dns=192.168.80.1 hosts=victoria-logs:192.168.80.160 interface=veth-victoria-logs layer-dir=/usb-docker/layers logging=yes mountlists=VICTORIA_MOUNTS name=victoria-logs remote-image=docker.io/victoriametrics/victoria-logs:latest root-dir=/usb-docker/rootfs/victoria-s start-on-boot=yes stop-time=30s workdir=/
-/container add check-certificate=no cmd="serve --config /data/netro-config.toml" comment="Netronome SpeedTest monitor with history" dns=192.168.80.1 envlists=NETRONOM_ENVS hostname=netronome interface=veth-netronome layer-dir=/usb-docker/layers logging=yes mountlists=NETRONOME_MOUNTS name=netronome remote-image=ghcr.io/autobrr/netronome:latest root-dir=/usb-docker/rootfs/netronome-s start-on-boot=yes
-/container add check-certificate=no cmd="-debug -K u -a 5 --auto=none -Kt,h -d1 -s0+s -d3+s -s6+s -d9+s -s12+s -d15+s -s20+s -d25+s -s30+s -d35+s -An -Ku -a1 -An" comment="YouTube freedom" dns=192.168.80.1 envlists=BYEDPI_QUIC_REJECT interface=byedpi-tunnel layer-dir=/usb-docker/layers logging=yes name=byedpi remote-image=registry-1.docker.io/wiktorbgu/byedpi-hev-socks5-tunnel:redirect root-dir=/usb-docker/rootfs/byedpi-s start-on-boot=yes workdir=/
+    \n-syslog.listenAddr.udp=:5140 -syslog.extraFields.udp='{\"env\":\"docker\"}' -syslog.ignoreFields.udp='[\"facility_keyword\", \"priority\", \"facility\", \"severity\"]' -syslog.streamFields.udp='[\"hostname\",\"env\", \"app_name\"]'" comment="Victoria logging UI and storage" dns=172.16.16.130 hosts=victoria-logs:172.16.16.160 interface=veth-victoria-logs layer-dir=/usb-docker/layers logging=yes mountlists=VICTORIA_MOUNTS name=victoria-logs remote-image=docker.io/victoriametrics/victoria-logs:latest root-dir=/usb-docker/rootfs/victoria-s start-on-boot=yes stop-time=30s workdir=/
+/container add check-certificate=no cmd="serve --config /data/netro-config.toml" comment="Netronome SpeedTest monitor with history" dns=172.16.16.130 envlists=NETRONOM_ENVS hostname=netronome interface=veth-netronome layer-dir=/usb-docker/layers logging=yes mountlists=NETRONOME_MOUNTS name=netronome remote-image=ghcr.io/autobrr/netronome:latest root-dir=/usb-docker/rootfs/netronome-s start-on-boot=yes
+/container add check-certificate=no cmd="-debug -K u -a 5 --auto=none -Kt,h -d1 -s0+s -d3+s -s6+s -d9+s -s12+s -d15+s -s20+s -d25+s -s30+s -d35+s -An -Ku -a1 -An" comment="YouTube freedom" dns=172.16.16.130 envlists=BYEDPI_QUIC_REJECT interface=byedpi-tunnel layer-dir=/usb-docker/layers logging=yes name=byedpi remote-image=registry-1.docker.io/wiktorbgu/byedpi-hev-socks5-tunnel:redirect root-dir=/usb-docker/rootfs/byedpi-s start-on-boot=yes workdir=/
 /container add check-certificate=no comment=awg-proxy dns=172.17.1.1 envlists=AWG_ENVS interface=veth-awg-proxy layer-dir=/usb-docker/layers logging=yes name=awg-proxy remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/usb-docker/rootfs/awg-proxy start-on-boot=yes
 /disk add comment=Ramdisk slot=RAM tmpfs-max-size=40000000 type=tmpfs
 /disk add disabled=yes slot=sshfs sshfs-address=185.13.148.14 sshfs-path=/REPO sshfs-port=2223 sshfs-user=automation type=sshfs
@@ -6045,11 +6045,11 @@
 /ip address add address=192.168.90.1/24 comment="local ip" interface=main-infrastructure-br network=192.168.90.0
 /ip address add address=192.168.98.1/24 comment="local guest" interface=guest-infrastructure-br network=192.168.98.0
 /ip address add address=10.255.255.3 comment="ospf router-id binding" interface=ospf-lo network=10.255.255.3
-/ip address add address=192.168.80.1/24 comment="docker network" interface=docker-infrastructure-br network=192.168.80.0
 /ip address add address=10.255.0.3 comment="ospf router-id binding for vpn routing table" interface=ospf-lo network=10.255.0.3
 /ip address add address=192.168.168.1/24 comment="netinstall static" interface=adm-netinstall-br network=192.168.168.0
 /ip address add address=172.17.1.1/30 comment="awg-proxy gateway" interface=veth-awg-proxy network=172.17.1.0
 /ip address add address=10.10.10.110 comment=awg-to-chr interface=awg-to-chr network=10.10.10.100
+/ip address add address=172.16.16.130/26 comment="docker network" interface=docker-infrastructure-br network=172.16.16.128
 /ip arp add address=192.168.90.40 comment=NAS interface=main-infrastructure-br mac-address=00:11:32:2C:A7:85
 /ip arp add address=192.168.90.10 comment="capxl(wire)" interface=main-infrastructure-br mac-address=18:FD:74:94:FD:70
 /ip arp add address=192.168.90.70 comment="miniAlx (wire)" interface=main-infrastructure-br mac-address=10:DD:B1:9E:19:5E
@@ -6080,14 +6080,11 @@
 /ip arp add address=192.168.90.66 comment="MSI(wire)" interface=main-infrastructure-br mac-address=34:5A:60:89:1C:E1
 /ip arp add address=192.168.90.143 comment="Tomm(wireless)" interface=main-infrastructure-br mac-address=22:26:E9:CA:87:BA
 /ip arp add address=192.168.90.142 comment="Froloff(wireless)" interface=main-infrastructure-br mac-address=C8:90:8A:9A:50:A1
-/ip arp add address=192.168.80.2 comment="byeDpi(wire)" interface=docker-infrastructure-br mac-address=48:01:92:49:E4:C5
-/ip arp add address=192.168.80.160 comment="victoria(docker)" interface=docker-infrastructure-br mac-address=44:D9:9B:83:FB:91
 /ip arp add address=192.168.90.222 comment="clicbot(wireless)" interface=main-infrastructure-br mac-address=B8:2D:28:0A:39:0E
 /ip arp add address=192.168.90.195 comment="Alice3(wireless)" interface=main-infrastructure-br mac-address=60:3D:61:6B:B7:B4
 /ip arp add address=192.168.90.194 comment="AliceMidi(wireless)" interface=main-infrastructure-br mac-address=AC:BA:C0:78:80:C6
 /ip arp add address=192.168.90.200 comment="AlxATV(wireless)" interface=main-infrastructure-br mac-address=90:DD:5D:C8:46:AB
 /ip arp add address=192.168.90.90 comment=ElviraAsus interface=main-infrastructure-br mac-address=C8:CB:9E:B1:2E:E3
-/ip arp add address=192.168.80.166 comment="netronome(docker)" interface=docker-infrastructure-br mac-address=1C:07:AE:7C:99:BE
 /ip dhcp-client add allow-reconfigure=yes comment="wan via akado edge router" dhcp-options=clientid_duid,clientid,hostname interface="wan A" name=akado use-peer-dns=no use-peer-ntp=no
 /ip dhcp-server add authoritative=after-2sec-delay interface=main-infrastructure-br lease-time=1d name=main-dhcp-server use-reconfigure=yes
 /ip dhcp-server add add-arp=yes address-pool=pool-guest authoritative=after-2sec-delay interface=guest-infrastructure-br lease-script=":global globalLeaseBound;\r\
@@ -6164,7 +6161,7 @@
 /ip dhcp-server lease add address=192.168.98.143 block-access=yes comment="Tomm(wireless)(blocked)" mac-address=22:26:E9:CA:87:BA server=guest-dhcp-server
 /ip dhcp-server lease add address=192.168.90.142 comment="Froloff(wireless)" mac-address=C8:90:8A:9A:50:A1 server=main-dhcp-server
 /ip dhcp-server lease add address=192.168.98.142 block-access=yes comment="Froloff(wireless)(blocked)" mac-address=C8:90:8A:9A:50:A1 server=guest-dhcp-server
-/ip dhcp-server lease add address=192.168.80.160 client-id=44:D9:9B:83:FB:91 comment="victoria(docker)" mac-address=44:D9:9B:83:FB:91 server=docker-dhcp-server
+/ip dhcp-server lease add address=172.16.16.160 comment="victoria(docker)" mac-address=44:D9:9B:83:FB:90 server=docker-dhcp-server
 /ip dhcp-server lease add address=192.168.90.150 comment="iPhoneAlxr(wireless)" mac-address=DC:10:57:2D:39:7B server=main-dhcp-server
 /ip dhcp-server lease add address=192.168.90.222 comment="clicbot(wireless)" mac-address=B8:2D:28:0A:39:0E server=main-dhcp-server
 /ip dhcp-server lease add address=192.168.98.222 block-access=yes comment="clicbot(wireless)(blocked)" mac-address=B8:2D:28:0A:39:0E server=guest-dhcp-server
@@ -6177,6 +6174,8 @@
 /ip dhcp-server lease add address=192.168.168.174 comment="MbpAlxm (wire) - STATIC!" mac-address=6C:1F:F7:60:69:71 server=netinstall-dhcp-server
 /ip dhcp-server lease add address=192.168.90.90 comment=ElviraAsus mac-address=C8:CB:9E:B1:2E:E3 server=main-dhcp-server
 /ip dhcp-server lease add address=192.168.98.90 block-access=yes comment="ElviraAsus(blocked)" mac-address=C8:CB:9E:B1:2E:E3 server=guest-dhcp-server
+/ip dhcp-server lease add address=172.16.16.140 comment="byedpi(docker)" mac-address=48:01:92:49:E4:C4 server=docker-dhcp-server
+/ip dhcp-server lease add address=172.16.16.150 comment="netronome(docker)" mac-address=1C:07:AE:7C:99:BD server=docker-dhcp-server
 /ip dhcp-server matcher add address-pool=pool-vendor code=60 matching-type=exact name=vendor-mikrotik-caps server=main-dhcp-server value=mikrotik-cap
 /ip dns set address-list-extra-time=30s allow-remote-requests=yes cache-max-ttl=1d cache-size=40000KiB doh-max-concurrent-queries=100 doh-max-server-connections=20 max-concurrent-queries=200 max-concurrent-tcp-sessions=30 mdns-repeat-ifaces=main-infrastructure-br query-server-timeout=3s servers=217.10.36.5 use-doh-server=https://8.8.8.8/dns-query verify-doh-cert=yes
 /ip firewall filter add action=jump chain=input comment=chain-drop-invalid connection-state=invalid in-interface-list=list-drop-invalid-connections jump-target=chain-drop-invalid
@@ -6285,7 +6284,7 @@
 /ip firewall mangle add action=return chain=vpn-hack-chain-set-rmark comment=vpn-hack-chain-set-rmark
 /ip firewall mangle add action=add-src-to-address-list address-list=alist-mangle-routers-detection address-list-timeout=none-dynamic chain=prerouting comment="LAN Routers detection" ttl=equal:63
 /ip firewall mangle add action=add-src-to-address-list address-list=alist-mangle-routers-detection address-list-timeout=none-dynamic chain=prerouting comment="LAN Routers detection" ttl=equal:127
-/ip firewall nat add action=masquerade chain=srcnat out-interface="wan A" src-address=192.168.80.0/24
+/ip firewall nat add action=masquerade chain=srcnat out-interface="wan A" src-address-list=alist-fw-containers
 /ip firewall nat add action=jump chain=dstnat comment="Jump to DNS redirect" in-interface-list=list-router-input-services jump-target=chain-dns-redirect
 /ip firewall nat add action=redirect chain=chain-dns-redirect comment="Redirect UDP DNS to router" dst-port=53 protocol=udp
 /ip firewall nat add action=redirect chain=chain-dns-redirect comment="Redirect TCP DNS to router" dst-port=53 protocol=tcp
@@ -6298,7 +6297,7 @@
 /ip firewall nat add action=return chain=masq-docker-chain comment=masq-docker-chain
 /ip firewall nat add action=jump chain=dstnat comment="port-rdr-docker-chain (internal)" dst-address-list=alist-nat-192.168.90.1 in-interface-list=list-router-input-services jump-target=port-rdr-docker-chain
 /ip firewall nat add action=jump chain=dstnat comment="port-rdr-docker-chain (l2tp)" dst-address-list=alist-nat-192.168.90.1 in-interface-list=list-l2tp-tunnels jump-target=port-rdr-docker-chain
-/ip firewall nat add action=dst-nat chain=port-rdr-docker-chain comment="port-rdr-docker-chain-victorialogs-syslog (w/o guest)" dst-port=514,5140 in-interface=!guest-infrastructure-br protocol=udp to-addresses=192.168.80.160
+/ip firewall nat add action=dst-nat chain=port-rdr-docker-chain comment="port-rdr-docker-chain-victorialogs-syslog (w/o guest)" dst-port=514,5140 in-interface=!guest-infrastructure-br protocol=udp to-addresses=172.16.16.160
 /ip firewall nat add action=return chain=port-rdr-docker-chain comment=port-rdr-docker-chain
 /ip firewall nat add action=accept chain=srcnat comment="accept tunnel traffic" dst-address-list=alist-fw-vpn-subnets src-address-list=alist-nat-local-subnets
 /ip firewall nat add action=accept chain=srcnat comment="accept tunnel traffic (sites)" dst-address-list=alist-mangle-vpn
@@ -6311,7 +6310,7 @@
 /ip ipsec policy add comment="Common IPSEC TUNNEL (traffic-only encryption)" disabled=yes dst-address=192.168.97.0/29 peer=CHR-internal proposal="IPSEC IKEv2 VPN PHASE2 MIKROTIK" src-address=192.168.90.0/24 tunnel=yes
 /ip ipsec policy group add name=inside-ipsec-encryption
 /ip ipsec policy group add name=outside-ipsec-encryption
-/ip route add comment=GLOBAL-BYE-DPI disabled=no distance=1 dst-address=0.0.0.0/0 gateway=192.168.80.2%docker-infrastructure-br routing-table=rmark-docker-redirect scope=30 target-scope=10
+/ip route add comment=GLOBAL-BYE-DPI disabled=no distance=1 dst-address=0.0.0.0/0 gateway=172.16.16.140%docker-infrastructure-br routing-table=rmark-docker-redirect scope=30 target-scope=10
 /ip route add comment="awg default" dst-address=0.0.0.0/0 gateway=awg-to-chr routing-table=rmark-awg
 /ip upnp set show-dummy-rule=no
 /ipv6 nd set [ find default=yes ] advertise-mac-address=no disabled=yes
@@ -6377,7 +6376,7 @@
 /queue simple add comment=dtq,22:26:E9:CA:87:BA, name="Tomm(wireless)(blocked)@guest-dhcp-server (22:26:E9:CA:87:BA)" queue=default/default target=192.168.98.143/32 total-queue=default
 /queue simple add comment=dtq,C8:90:8A:9A:50:A1, name="Froloff(wireless)@main-dhcp-server (C8:90:8A:9A:50:A1)" queue=default/default target=192.168.90.142/32 total-queue=default
 /queue simple add comment=dtq,C8:90:8A:9A:50:A1, name="Froloff(wireless)(blocked)@guest-dhcp-server (C8:90:8A:9A:50:A1)" queue=default/default target=192.168.98.142/32 total-queue=default
-/queue simple add comment=dtq,44:D9:9B:83:FB:91, name="victoria(docker)@docker-dhcp-server (44:D9:9B:83:FB:91)" queue=default/default target=192.168.80.160/32 total-queue=default
+/queue simple add comment=dtq,44:D9:9B:83:FB:91, name="victoria(docker)@docker-dhcp-server (44:D9:9B:83:FB:91)" queue=default/default target=172.16.16.160/32 total-queue=default
 /queue simple add comment=dtq,6C:1F:F7:60:69:71,MbpAlxm name="MbpAlxm (wire)@main-dhcp-server (6C:1F:F7:60:69:71)" queue=default/default target=192.168.90.85/32 total-queue=default
 /queue simple add comment=dtq,DC:10:57:2D:39:7B, name="iPhoneAlxr(wireless)(blocked)@guest-dhcp-server (DC:10:57:2D:39:7B)" queue=default/default target=192.168.98.150/32 total-queue=default
 /queue simple add comment=dtq,B8:2D:28:0A:39:0E, name="clicbot(wireless)@main-dhcp-server (B8:2D:28:0A:39:0E)" queue=default/default target=192.168.90.222/32 total-queue=default
@@ -6408,7 +6407,7 @@
 /tool graphing interface add
 /tool netinstall add disabled=yes extra-packages=wireless interface=adm-netinstall-br ip-range=192.168.168.100-192.168.168.110 keep-old-configuration=no remove-branding=yes wait=yes
 /tool netwatch add comment="miniAlx(wire) status check" disabled=no down-script=":global globalNetwatchHostName \"minialx\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=192.168.90.70 ignore-initial-down=yes ignore-initial-up=yes name=miniAlx startup-delay=20s test-script="" type=simple up-script=":global globalNetwatchHostName \"minialx\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
-/tool netwatch add comment="victoria(docker) status check" disabled=no down-script=":global globalNetwatchHostName \"victoria\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=192.168.80.160 http-codes="" ignore-initial-down=yes ignore-initial-up=yes interval=1m name=victoria port=9428 src-address=192.168.90.1 startup-delay=1m test-script="" type=http-get up-script=":global globalNetwatchHostName \"victoria\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
+/tool netwatch add comment="victoria(docker) status check" disabled=no down-script=":global globalNetwatchHostName \"victoria\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=172.16.16.160 http-codes="" ignore-initial-down=yes ignore-initial-up=yes interval=1m name=victoria port=9428 src-address=192.168.90.1 startup-delay=1m test-script="" type=http-get up-script=":global globalNetwatchHostName \"victoria\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
 /tool netwatch add comment="CHR(remote) status check" disabled=no down-script=":global globalNetwatchHostName \"chr-tunnel\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" early-failure-detection=no early-success-detection=no host=192.168.97.1 ignore-initial-down=yes ignore-initial-up=yes interval=35s name=CHR packet-count=30 packet-interval=1s startup-delay=20s test-script="" thr-avg=1s thr-jitter=1s thr-loss-count=29 thr-loss-percent=100% thr-max=1s thr-stdev=1s timeout=1s type=icmp up-script=":global globalNetwatchHostName \"chr-tunnel\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
 /tool netwatch add comment="WB(wireless) status check" disabled=no down-script=":global globalNetwatchHostName \"WB\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=192.168.90.3 ignore-initial-down=yes ignore-initial-up=yes interval=1m name="WB(wireless)" startup-delay=20s test-script="" type=simple up-script=":global globalNetwatchHostName \"WB\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
 /tool netwatch add comment="WB(wireless) DNS fix" disabled=no down-script="/system/script/run doNetwatchDNS" host=192.168.90.3 ignore-initial-down=yes ignore-initial-up=yes interval=1m name="WB(wireless)" startup-delay=20s test-script="" type=simple up-script="/system/script/run doNetwatchDNS"
