@@ -1,4 +1,4 @@
-# 2026-12-19 19:25:49 by RouterOS 7.25.1
+# 2026-12-19 22:53:00 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -120,7 +120,7 @@
 /ip dns static add cname=anna.home name=anna type=CNAME
 /ip dns static add address=192.168.90.1 match-subdomain=yes name=anna.home type=A
 /ip dns static add cname=wb.home name=wb type=CNAME
-/ip dns static add address=192.168.90.3 comment="Netwatch checkup at 09:27:12" name=wb.home type=A
+/ip dns static add address=192.168.90.3 comment="Netwatch checkup at 22:33:57" name=wb.home type=A
 /ip dns static add cname=chr.home name=chr type=CNAME
 /ip dns static add address=192.168.97.1 name=chr.home type=A
 /ip dns static add cname=mikrouter.home name=mikrouter type=CNAME
@@ -502,8 +502,8 @@
 /ip firewall address-list add address=172.16.16.128/26 list=alist-fw-winbox-allow
 /ip firewall address-list add address=192.168.168.0/24 list=alist-fw-winbox-allow
 /ip firewall address-list add address=172.16.16.128/26 comment=chain-docker-gw-transit list=alist-fw-containers
-/ip firewall address-list add address=46.39.51.193 list=alist-nat-external-ip
 /ip firewall address-list add address=172.17.1.2 comment="awg-proxy veth" list=alist-awg-proxy
+/ip firewall address-list add address=46.39.51.193 list=alist-nat-external-ip
 /ip firewall layer7-protocol add name="resolve local" regexp=".home|[0-9]+.[0-9]+.168.192.in-addr.arpa"
 /ip firewall service-port set tftp disabled=yes
 /ip firewall service-port set h323 disabled=yes
@@ -609,19 +609,19 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        1w20:12:35  \
-    \nTime:        2026-12-19 19:20:13  \
+    \nUptime:        00:17:34  \
+    \nTime:        2026-12-19 22:50:13  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
     \nAnna:        46.39.51.193  \
     \nClock:        synchronized  \
     \n * wireless  \
-    \n * routeros  \
-    \n * rose-storage  \
     \n * netinstall  \
+    \n * rose-storage  \
     \n * iot  \
     \n * container  \
+    \n * routeros  \
     \n" show-at-cli-login=yes
 /system ntp client set enabled=yes
 /system ntp server set enabled=yes
@@ -5943,7 +5943,7 @@
 /caps-man access-list add action=accept allow-signal-out-of-range=10s comment="Allow any other on guest wireless" disabled=no ssid-regexp=FREE
 /caps-man access-list add action=reject allow-signal-out-of-range=10s comment="Drop any other on private wireless" disabled=no ssid-regexp=PRIVATE
 /interface bridge add igmp-snooping=yes name=adm-netinstall-br port-cost-mode=short protocol-mode=none
-/interface bridge add name=docker-infrastructure-br port-cost-mode=short protocol-mode=none
+/interface bridge add admin-mac=02:00:00:16:16:30 auto-mac=no name=docker-infrastructure-br port-cost-mode=short protocol-mode=none
 /interface bridge add igmp-snooping=yes name=guest-infrastructure-br port-cost-mode=short
 /interface bridge add admin-mac=48:8F:5A:D4:5F:69 arp=reply-only auto-mac=no igmp-snooping=yes name=main-infrastructure-br port-cost-mode=short
 /interface ethernet set [ find default-name=ether2 ] arp=disabled l2mtu=1514 loop-protect=on name="lan A"
