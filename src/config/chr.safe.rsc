@@ -1,4 +1,4 @@
-# 2026-12-22 12:02:10 by RouterOS 7.25.1
+# 2026-12-22 12:03:39 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -94,7 +94,6 @@
 /ip dns static add cname=nas.home name=nas type=CNAME
 /ip dns static add address=192.168.99.1 name=mikrouter.home type=A
 /ip dns static add cname=mikrouter.home name=mikrouter type=CNAME
-/ip dns static add address=192.168.90.1 name=anna.home type=A
 /ip dns static add cname=anna.home name=anna type=CNAME
 /ip dns static add address=192.168.90.2 name=wb.home type=A
 /ip dns static add cname=wb.home name=wb type=CNAME
