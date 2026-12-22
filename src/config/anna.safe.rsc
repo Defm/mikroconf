@@ -1,4 +1,4 @@
-# 2026-12-22 15:07:18 by RouterOS 7.25.1
+# 2026-12-22 15:09:01 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -6457,6 +6457,7 @@
 /interface l2tp-client add allow=mschap2 connect-to=185.13.148.14 disabled=no max-mru=1360 max-mtu=1360 name=chr-tunnel profile=l2tp-no-encrypt-site2site user=vpn-remote-anna
 /interface list member add comment="neighbors lookup" interface=chr-tunnel list=list-neighbors-lookup
 /interface list member add comment=OSPF interface=chr-tunnel list=list-ospf-bearing
+/interface list member add comment="L2TP router services" interface=chr-tunnel list=list-router-input-services
 /ip ipsec identity add auth-method=digital-signature certificate=C.anna.ipsec@CHR comment=to-CHR-outer-tunnel-encryption-RSA disabled=yes peer=CHR-external policy-template-group=outside-ipsec-encryption
 /ip ipsec identity add comment=to-CHR-traffic-only-encryption-PSK disabled=yes peer=CHR-internal policy-template-group=inside-ipsec-encryption remote-id=ignore
 /ip route add comment=GLOBAL-VPN disabled=no distance=1 dst-address=0.0.0.0/0 gateway=chr-tunnel pref-src=10.0.0.3 routing-table=rmark-vpn-redirect scope=20 target-scope=20
