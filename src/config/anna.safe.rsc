@@ -1,4 +1,4 @@
-# 2026-12-22 12:34:42 by RouterOS 7.25.1
+# 2026-12-22 12:46:32 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -542,7 +542,7 @@
 /ip reverse-proxy add certificate=C.anna.proxy@CHR comment=https://headroom.anna.home ip-address=192.168.90.70 port=5003 sni=headroom.anna.home
 /ip service set ftp disabled=yes
 /ip service set telnet disabled=yes
-/ip service set reverse-proxy available-from=192.168.90.0/24 certificate=C.anna.proxy@CHR tls-version=only-1.2
+/ip service set reverse-proxy available-from=192.168.90.0/24,10.10.10.96/28 certificate=C.anna.proxy@CHR tls-version=only-1.2
 /ip service set ssh port=2223
 /ip service set www-ssl available-from=192.168.90.0/24 certificate=C.anna.proxy@CHR disabled=no port=4443
 /ip service set api disabled=yes
@@ -610,8 +610,8 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        2d13:57:34  \
-    \nTime:        2026-12-22 12:30:12  \
+    \nUptime:        2d14:07:34  \
+    \nTime:        2026-12-22 12:40:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
