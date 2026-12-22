@@ -1,4 +1,4 @@
-# 2026-12-22 10:32:24 by RouterOS 7.25.1
+# 2026-12-22 11:47:11 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -115,6 +115,7 @@
 /ip dns static add address=185.13.148.14 name=ftpserver.org type=A
 /ip dns static add address=172.17.0.6 match-subdomain=yes name=glider.chr.home type=A
 /ip dns static add address=172.17.0.8 match-subdomain=yes name=3proxy.chr.home type=A
+/ip dns static add comment="Forward anna.home to Anna DNS" forward-to=192.168.90.1 match-subdomain=yes name=anna.home type=FWD
 /ip firewall address-list add address=192.168.97.0/24 list=alist-fw-local-subnets
 /ip firewall address-list add address=192.168.97.0/24 list=alist-nat-local-subnets
 /ip firewall address-list add address=0.0.0.0/8 comment="RFC 1122 \"This host on this network\"" disabled=yes list=alist-fw-rfc-special
@@ -188,6 +189,7 @@
 /ip firewall address-list add address=10.10.10.96/28 comment="awg tunnel" list=alist-awg-clients
 /ip firewall address-list add address=192.168.90.0/24 comment="awg anna lan" list=alist-awg-anna-nets
 /ip firewall address-list add address=172.17.0.9 comment="awg-proxy veth" list=alist-awg-proxy
+/ip firewall address-list add address=10.10.10.96/28 comment="AWG clients DNS" list=alist-fw-dns-allow
 /ip firewall service-port set ftp disabled=yes
 /ip firewall service-port set tftp disabled=yes
 /ip firewall service-port set h323 disabled=yes
@@ -652,8 +654,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        6w22:59:37  \
-    \nTime:        2026-12-22 10:30:13  \
+    \nUptime:        6w1d00:09:36  \
+    \nTime:        2026-12-22 11:40:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
