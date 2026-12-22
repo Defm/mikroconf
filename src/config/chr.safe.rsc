@@ -1,4 +1,4 @@
-# 2026-12-22 10:21:17 by RouterOS 7.25.1
+# 2026-12-22 10:32:24 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -643,6 +643,7 @@ set [ find default=yes ] advertise-dns=yes
 /routing ospf interface-template add area=chr-space-main auth-id=1 disabled=no interfaces=main-infrastructure-br networks=192.168.97.0/29 passive priority=100
 /routing ospf interface-template add area=backbone comment="ANNA routes" cost=200 disabled=no interfaces=tunnel-anna type=ptp
 /routing ospf interface-template add area=backbone comment="MIKROTIK routes" cost=300 disabled=yes interfaces=tunnel-mikrotik type=ptp
+/routing ospf interface-template add area=backbone comment="AWG client network for Anna" disabled=no networks=10.10.10.96/28 passive
 /snmp community set [ find default=yes ] addresses=192.168.97.0/29 authentication-protocol=SHA256 encryption-protocol=AES name=globus
 /snmp community add addresses=::/0 disabled=yes name=public
 /snmp set contact=defm.kopcap@gmail.com enabled=yes location=RU trap-generators=interfaces trap-interfaces=main-infrastructure-br trap-version=2
@@ -651,8 +652,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        6w22:49:37  \
-    \nTime:        2026-12-22 10:20:13  \
+    \nUptime:        6w22:59:37  \
+    \nTime:        2026-12-22 10:30:13  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
