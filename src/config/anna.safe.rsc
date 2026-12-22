@@ -1,4 +1,4 @@
-# 2026-12-22 12:19:31 by RouterOS 7.25.1
+# 2026-12-22 12:34:42 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -549,6 +549,7 @@
 /ip service set api-ssl disabled=yes
 /routing filter rule add chain=ospf-in comment="drop DEFAULT ROUTE" disabled=no rule="if ( protocol ospf && dst-len==0 ) { set comment DISCARDED-GLOBAL ; set pref-src 10.0.0.3 ; reject; }"
 /routing filter rule add chain=ospf-in comment="accept inter area routes" disabled=no rule="if ( protocol ospf && ospf-type inter ) { set comment OSPF-LOCAL-AREA ;  accept; }"
+/routing filter rule add chain=ospf-in comment="accept AWG client network from CHR" disabled=no rule="if ( protocol ospf && dst in 10.10.10.96/28 ) { set comment OSPF-AWG-CLIENTS ; accept; }"
 /routing filter rule add chain=ospf-in comment="discard intra area routes" disabled=no rule="if ( protocol ospf && ospf-type intra) { set comment DISCARDED-INTRA-AREA ; reject; }"
 /routing filter rule add chain=ospf-in comment="comment other OSPF" disabled=no rule="if ( protocol ospf) { set comment PENDING; }"
 /routing filter rule add chain=ospf-out-filter-reject-all comment="drop ANY outgoing OSPF" disabled=no rule="if ( protocol ospf) { set comment UNKNOWN; reject;}"
@@ -609,8 +610,8 @@
 /system note set note="Ipsec:         okay \
     \nRoute:     10.20.225.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        2d13:37:34  \
-    \nTime:        2026-12-22 12:10:12  \
+    \nUptime:        2d13:57:34  \
+    \nTime:        2026-12-22 12:30:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
