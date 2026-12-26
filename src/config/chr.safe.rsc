@@ -1,4 +1,4 @@
-# 2026-12-22 12:03:39 by RouterOS 7.25.1
+# 2026-12-26 21:13:05 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -78,16 +78,27 @@
 /interface list add comment="FW: allow port redirect from WAN" name=list-FW-allow-port-redirect-WAN
 /interface list add comment="FW: hairpin\\loopback from LAN" name=list-mangle-loopback-LAN
 /interface list add comment="FW: listen to Portknocking" name=list-FW-portknocking
-/interface bridge settings set use-ip-firewall=yes
-/ip firewall connection tracking set enabled=yes udp-timeout=10s
-/ip neighbor discovery-settings set discover-interface-list=list-neighbors-lookup
-/ip settings set accept-source-route=yes allow-fast-path=no max-neighbor-entries=8192 rp-filter=loose tcp-syncookies=yes
-/ipv6 settings set disable-ipv6=yes max-neighbor-entries=8192 soft-max-neighbor-entries=8191
+/interface bridge settings
+# ipv6 neighbor configuration has changed, please restart the device in order to apply the new settings
+set use-ip-firewall=yes
+/ip firewall connection tracking
+# ipv6 neighbor configuration has changed, please restart the device in order to apply the new settings
+set enabled=yes udp-timeout=10s
+/ip neighbor discovery-settings
+# ipv6 neighbor configuration has changed, please restart the device in order to apply the new settings
+set discover-interface-list=list-neighbors-lookup
+/ip settings
+# ipv6 neighbor configuration has changed, please restart the device in order to apply the new settings
+set accept-source-route=yes allow-fast-path=no max-neighbor-entries=8192 rp-filter=loose tcp-syncookies=yes
+/ipv6 settings
+# ipv6 neighbor configuration has changed, please restart the device in order to apply the new settings
+set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /interface detect-internet set internet-interface-list=list-autodetect-INTERNET lan-interface-list=list-autodetect-LAN wan-interface-list=list-autodetect-WAN
 /ip cloud set ddns-enabled=yes ddns-update-interval=10m
 /ip dhcp-server option add code=15 name=DomainName value="s'home'"
 /ip dhcp-server network add address=10.0.0.0/29 dns-server=8.8.8.8,8.8.4.4 gateway=10.0.0.1
 /ip dhcp-server network add address=192.168.97.0/29 gateway=192.168.97.1
+/ip dns forwarders add dns-servers=192.168.90.1 name=via-anna verify-doh-cert=no
 /ip dns static add address=192.168.90.70 name=minialx.home type=A
 /ip dns static add cname=minialx.home name=minialx type=CNAME
 /ip dns static add address=192.168.90.40 name=nas.home type=A
@@ -114,7 +125,7 @@
 /ip dns static add address=185.13.148.14 name=ftpserver.org type=A
 /ip dns static add address=172.17.0.6 match-subdomain=yes name=glider.chr.home type=A
 /ip dns static add address=172.17.0.8 match-subdomain=yes name=3proxy.chr.home type=A
-/ip dns static add comment="Forward anna.home to Anna DNS" forward-to=192.168.90.1 match-subdomain=yes name=anna.home type=FWD
+/ip dns static add comment="Forward anna.home to Anna DNS" forward-to=via-anna match-subdomain=yes name=anna.home type=FWD
 /ip firewall address-list add address=192.168.97.0/24 list=alist-fw-local-subnets
 /ip firewall address-list add address=192.168.97.0/24 list=alist-nat-local-subnets
 /ip firewall address-list add address=0.0.0.0/8 comment="RFC 1122 \"This host on this network\"" disabled=yes list=alist-fw-rfc-special
@@ -178,7 +189,7 @@
 /ip firewall address-list add address=224.0.0.0/3 comment="GLIDER denied" list=glider-denied
 /ip firewall address-list add address=185.13.148.14 comment="GLIDER own public address" list=glider-denied
 /ip firewall address-list add address=185.13.148.14 list=alist-nat-external-ip
-/ip firewall address-list add address=10.255.255.1 comment="Self lo" list=alist-fw-ssh-allow
+/ip firewall address-list add address=10.255.255.1 comment="SSH - Self lo" list=alist-fw-ssh-allow
 /ip firewall address-list add address=193.187.110.160 list=alist-fw-ssh-ban
 /ip firewall address-list add address=hcy086pz6xz.sn.mynetname.net comment=Home-Anna list=alist-fw-ssh-allow
 /ip firewall address-list add address=172.17.0.0/28 comment="path-B: no SNAT HAP->docker so PROXY peer is HAP" list=alist-nat-preserve-wan-ip
@@ -189,6 +200,18 @@
 /ip firewall address-list add address=192.168.90.0/24 comment="awg anna lan" list=alist-awg-anna-nets
 /ip firewall address-list add address=172.17.0.9 comment="awg-proxy veth" list=alist-awg-proxy
 /ip firewall address-list add address=10.10.10.96/28 comment="AWG clients DNS" list=alist-fw-dns-allow
+/ip firewall address-list add address=10.10.10.96/28 comment="SSH - Self AWG" list=alist-fw-ssh-allow
+/ip firewall address-list add address=10.0.0.3 comment="SSH - Self l2tp" list=alist-fw-ssh-allow
+/ip firewall address-list add address=5.189.223.116 comment="RU CHR v4" list=alist-fw-ssh-allow
+/ip firewall address-list add address=10.255.255.1 comment="Winbox - Self lo" list=alist-fw-winbox-allow
+/ip firewall address-list add address=hcy086pz6xz.sn.mynetname.net comment=Home-Anna list=alist-fw-winbox-allow
+/ip firewall address-list add address=10.10.10.96/28 comment="Winbox - Self AWG" list=alist-fw-winbox-allow
+/ip firewall address-list add address=10.0.0.3 comment="Winbox - Self l2tp" list=alist-fw-winbox-allow
+/ip firewall address-list add address=5.189.223.116 comment="RU CHR v4" list=alist-fw-winbox-allow
+/ip firewall address-list add address=192.0.2.1 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-ban
+/ip firewall address-list add address=192.0.2.1 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage1
+/ip firewall address-list add address=192.0.2.1 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage2
+/ip firewall address-list add address=192.0.2.1 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage3
 /ip firewall service-port set ftp disabled=yes
 /ip firewall service-port set tftp disabled=yes
 /ip firewall service-port set h323 disabled=yes
@@ -212,6 +235,20 @@
 /ip service set api-ssl disabled=yes tls-version=only-1.2
 /ip service set www port=8888
 /ip service set api port=56911
+/ipv6 firewall address-list add address=::1/128 comment="SSH - Loopback" list=alist-fw-ssh-allow
+/ipv6 firewall address-list add address=2a02:e00:ffec:282::1/128 comment="SSH - Self" list=alist-fw-ssh-allow
+/ipv6 firewall address-list add address=2a11:27c0:105::981/128 comment="SSH - RU CHR v6" list=alist-fw-ssh-allow
+/ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-ssh-ban
+/ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-ssh-stage1
+/ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-ssh-stage2
+/ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-ssh-stage3
+/ipv6 firewall address-list add address=::1/128 comment="Winbox - Loopback" list=alist-fw-winbox-allow
+/ipv6 firewall address-list add address=2a02:e00:ffec:282::1/128 comment="Winbox - Self" list=alist-fw-winbox-allow
+/ipv6 firewall address-list add address=2a11:27c0:105::981/128 comment="Winbox - RU CHR v6" list=alist-fw-winbox-allow
+/ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-ban
+/ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage1
+/ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage2
+/ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage3
 /ppp profile add address-list=l2tp-active-clients dns-server=8.8.8.8,8.8.4.4 interface-list=list-l2tp-tunnels local-address=10.0.0.1 name=l2tp-no-encrypt-site2site only-one=no remote-address=pool-vpn use-ipv6=no
 /ppp profile add address-list=l2tp-active-clients dns-server=8.8.8.8,8.8.4.4 interface-list=list-l2tp-tunnels local-address=10.0.0.1 name=l2tp-no-encrypt-ios-rw only-one=no remote-address=pool-rw
 /ppp profile add bridge-learning=no change-tcp-mss=no comment="used by \$SECRET" local-address=0.0.0.0 name=null only-one=yes remote-address=0.0.0.0 session-timeout=1s use-compression=no use-encryption=no use-mpls=no use-upnp=no
@@ -292,7 +329,7 @@
 /interface ovpn-server server add mac-address=FE:65:0F:57:76:B9 name=ovpn-server1
 /interface wireguard peers add allowed-address=172.30.30.0/24,10.0.0.5/32 client-allowed-address=::/0 !client-listen-port disabled=yes endpoint-port=12000 interface=wg-to-capax name=capax persistent-keepalive=10s public-key="rUDu2JBEFFtsgr3uZTGFBvWXTXolY2hYMUQo0/lTiBI="
 /interface wireguard peers add allowed-address=10.10.10.110/32,192.168.90.0/24 comment=anna interface=awg-unified name=anna persistent-keepalive=25s public-key="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
-/interface wireguard peers add allowed-address=10.10.10.99/32 !client-listen-port comment=iPhoneAlxr interface=awg-unified name=iPhoneAlxr persistent-keepalive=25s public-key="dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs="
+/interface wireguard peers add allowed-address=10.10.10.99/32 comment=iPhoneAlxr interface=awg-unified name=iPhoneAlxr persistent-keepalive=25s public-key="dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs="
 /ip address add address=192.168.97.1/29 comment="local IP" interface=main-infrastructure-br network=192.168.97.0
 /ip address add address=10.255.255.1 comment="router id" interface=ospf-lo network=10.255.255.1
 /ip address add address=172.17.0.1/28 comment="docker network" interface=docker-infrastructure-br network=172.17.0.0
@@ -303,9 +340,9 @@
 /ip upnp set show-dummy-rule=no
 /ip upnp interfaces add disabled=yes interface=wan type=external
 /ip upnp interfaces add disabled=yes interface=main-infrastructure-br type=internal
-/ipv6 nd
-# automatic dns option advertising is not started, re-apply dns config
-set [ find default=yes ] advertise-dns=yes
+/ipv6 address add address=2a02:e00:ffec:282::1/48 advertise=no comment="B&K IPv6 /48 from panel" interface=wan
+/ipv6 nd set [ find default=yes ] advertise-dns=yes disabled=yes
+/ipv6 neighbor add address=2a02:e00:ffec::1 comment="B&K IPv6 gateway (NDP broken, static workaround); MAC from IPv4 gw 185.13.148.1" interface=wan mac-address=D4:04:FF:80:05:00
 /ppp secret add local-address=10.0.0.1 name=vpn-remote-mic profile=l2tp-no-encrypt-site2site remote-address=10.0.0.2 service=l2tp
 /ppp secret add local-address=10.0.0.1 name=vpn-remote-anna profile=l2tp-no-encrypt-site2site remote-address=10.0.0.3 service=l2tp
 /ppp secret add disabled=yes local-address=10.0.0.1 name=vpn-user-alx profile=l2tp-no-encrypt-site2site remote-address=10.0.0.4 service=l2tp
@@ -442,12 +479,6 @@ set [ find default=yes ] advertise-dns=yes
 /ip firewall filter add action=add-src-to-address-list address-list=alist-fw-telnet-stage1 address-list-timeout=1m chain=chain-telnet-staged-control comment="Add Intial attempt to Telnet Stage 1" connection-state=new dst-port=23 protocol=tcp
 /ip firewall filter add action=return chain=chain-telnet-staged-control comment="Return From RFC Telnet Chain"
 /ip firewall filter add action=passthrough chain=forward comment=DUMMY4 log-prefix=~~~DUMMY4 src-address-list=alist-fw-empty-dummy
-/ip firewall filter add action=jump chain=input comment="Jump to RFC Winbox Chain" jump-target=chain-winbox-staged-control
-/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-ban address-list-timeout=1w3d chain=chain-winbox-staged-control comment="Transfer repeated attempts from Winbox Stage 3 to Black-List" connection-state=new dst-port=8291 protocol=tcp src-address-list=alist-fw-winbox-stage3
-/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage3 address-list-timeout=1m chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 3" connection-state=new dst-port=8291 protocol=tcp src-address-list=alist-fw-winbox-stage2
-/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage2 address-list-timeout=1m chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 2" connection-state=new dst-port=8291 protocol=tcp src-address-list=alist-fw-winbox-stage1
-/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage1 address-list-timeout=1m chain=chain-winbox-staged-control comment="Add Intial attempt to Winbox Stage 1" connection-state=new dst-port=8291 protocol=tcp src-address-list=!alist-fw-vpn-subnets
-/ip firewall filter add action=return chain=chain-winbox-staged-control comment="Return From RFC Winbox Chain"
 /ip firewall filter add action=passthrough chain=forward comment=DUMMY5 log-prefix=~~~DUMMY5 src-address-list=alist-fw-empty-dummy
 /ip firewall filter add action=add-src-to-address-list address-list=alist-fw-port-scanner-ban address-list-timeout=10h chain=input comment="Add TCP Port Scanners to Address List" protocol=tcp psd=40,3s,2,1 src-address-list=!alist-fw-port-scanner-allow
 /ip firewall filter add action=add-src-to-address-list address-list=alist-fw-port-scanner-ban address-list-timeout=10h chain=forward comment="Add TCP Port Scanners to Address List" protocol=tcp psd=40,3s,2,1 src-address-list=!alist-fw-port-scanner-allow
@@ -594,6 +625,14 @@ set [ find default=yes ] advertise-dns=yes
 /ip firewall filter add action=accept chain=glider-guard comment="GLIDER DNS TCP" dst-address=1.1.1.1 dst-port=53 protocol=tcp src-address=172.17.0.6
 /ip firewall filter add action=accept chain=glider-guard comment="GLIDER HTTPS egress" dst-port=443 protocol=tcp src-address=172.17.0.6
 /ip firewall filter add action=drop chain=glider-guard comment="GLIDER other routed traffic deny"
+/ip firewall filter add action=jump chain=input comment="Jump to RFC Winbox Chain" dst-port=8291 jump-target=chain-winbox-staged-control protocol=tcp
+/ip firewall filter add action=accept chain=chain-winbox-staged-control comment="Accept Winbox allow-list" src-address-list=alist-fw-winbox-allow
+/ip firewall filter add action=drop chain=chain-winbox-staged-control comment="Drop Winbox ban-list" src-address-list=alist-fw-winbox-ban
+/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-ban address-list-timeout=1w3d chain=chain-winbox-staged-control comment="Transfer repeated attempts from Winbox Stage 3 to Black-List" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage3
+/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage3 address-list-timeout=3m chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 3" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage2
+/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage2 address-list-timeout=40s chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage1
+/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage1 address-list-timeout=5s chain=chain-winbox-staged-control comment="Add Intial attempt to Winbox Stage 1" connection-state=new protocol=tcp src-address-list=!alist-fw-winbox-allow
+/ip firewall filter add action=accept chain=chain-winbox-staged-control comment="Accept remaining Winbox"
 /ip firewall mangle add action=change-mss chain=forward comment="fix MSS for l2tp/ipsec" in-interface=all-ppp new-mss=1390 protocol=tcp tcp-flags=syn tcp-mss=1391-65535
 /ip firewall mangle add action=change-mss chain=forward comment="fix MSS for l2tp/ipsec" new-mss=1390 out-interface=all-ppp protocol=tcp tcp-flags=syn tcp-mss=1391-65535
 /ip firewall mangle add action=change-mss chain=output comment="fix MSS for l2tp/ipsec (self)" new-mss=1390 protocol=tcp src-address-list=alist-fw-vpn-subnets tcp-flags=syn tcp-mss=1391-65535
@@ -637,6 +676,24 @@ set [ find default=yes ] advertise-dns=yes
 /ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=no distance=200 dst-address=192.168.90.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
 /ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=no distance=200 dst-address=192.168.98.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
 /ip route add comment="awg anna lan" dst-address=192.168.90.0/24 gateway=awg-unified routing-table=rmark-awg-to-anna
+/ipv6 route add comment="IPv6 default via B&K gw (static neighbor)" dst-address=::/0 gateway=2a02:e00:ffec::1%wan pref-src=2a02:e00:ffec:282::1
+/ipv6 firewall filter add action=accept chain=input comment="Allow ICMPv6" protocol=icmpv6
+/ipv6 firewall filter add action=jump chain=input comment="Jump to RFC SSH Chain" dst-port=22,2223 jump-target=chain-ssh-staged-control protocol=tcp
+/ipv6 firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept SSH allow-list" src-address-list=alist-fw-ssh-allow
+/ipv6 firewall filter add action=drop chain=chain-ssh-staged-control comment="Drop SSH ban-list" src-address-list=alist-fw-ssh-ban
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-ban address-list-timeout=1w3d chain=chain-ssh-staged-control comment="Transfer repeated attempts from SSH Stage 3 to Black-List" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage3
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage3 address-list-timeout=3m chain=chain-ssh-staged-control comment="Add succesive attempts to SSH Stage 3" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage2
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage2 address-list-timeout=40s chain=chain-ssh-staged-control comment="Add succesive attempts to SSH Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage1
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage1 address-list-timeout=5s chain=chain-ssh-staged-control comment="Add intial attempt to SSH Stage 1 List" connection-state=new protocol=tcp src-address-list=!alist-fw-ssh-allow
+/ipv6 firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept remaining SSH"
+/ipv6 firewall filter add action=jump chain=input comment="Jump to RFC Winbox Chain" dst-port=8291 jump-target=chain-winbox-staged-control protocol=tcp
+/ipv6 firewall filter add action=accept chain=chain-winbox-staged-control comment="Accept Winbox allow-list" src-address-list=alist-fw-winbox-allow
+/ipv6 firewall filter add action=drop chain=chain-winbox-staged-control comment="Drop Winbox ban-list" src-address-list=alist-fw-winbox-ban
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-ban address-list-timeout=1w3d chain=chain-winbox-staged-control comment="Transfer repeated attempts from Winbox Stage 3 to Black-List" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage3
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage3 address-list-timeout=3m chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 3" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage2
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage2 address-list-timeout=40s chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage1
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage1 address-list-timeout=5s chain=chain-winbox-staged-control comment="Add Intial attempt to Winbox Stage 1" connection-state=new protocol=tcp src-address-list=!alist-fw-winbox-allow
+/ipv6 firewall filter add action=accept chain=chain-winbox-staged-control comment="Accept remaining Winbox"
 /routing bgp template set default disabled=no output.network=bgp-networks
 /routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never redistribute="" router-id=chr-10.255.255.1 routing-table=main version=2 vrf=main
 /routing ospf area add area-id=0.0.0.0 disabled=no instance=routes-inject-into-main name=backbone type=default
@@ -653,8 +710,8 @@ set [ find default=yes ] advertise-dns=yes
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        6w1d00:29:37  \
-    \nTime:        2026-12-22 12:00:13  \
+    \nUptime:        6w5d09:39:36  \
+    \nTime:        2026-12-26 21:10:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
