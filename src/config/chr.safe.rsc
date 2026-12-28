@@ -1,4 +1,4 @@
-# 2026-12-26 21:13:05 by RouterOS 7.25.1
+# 2026-12-28 10:44:37 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -266,6 +266,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /interface veth add address=192.168.97.4/29 container-mac-address=2E:DD:B8:89:61:B9 dhcp=no gateway=192.168.97.1 gateway6="" mac-address=2E:DD:B8:89:61:B8 name=veth-haproxy
 /interface veth add address=172.17.0.2/28 container-mac-address=26:8A:0C:A0:3E:3B dhcp=no gateway=172.17.0.1 gateway6="" mac-address=26:8A:0C:A0:3E:3A name=veth-telemt
 /interface veth add address=172.17.0.3/28 container-mac-address=30:A6:92:7E:80:32 dhcp=no gateway=172.17.0.1 gateway6="" mac-address=30:A6:92:7E:80:31 name=veth-telemt-webui
+/interface wireguard add comment="030 edge overlay" disabled=yes listen-port=51820 mtu=1420 name=awg-edge
 /interface wireguard add comment=awg-unified listen-port=51821 mtu=1420 name=awg-unified
 /interface wireguard add disabled=yes listen-port=65114 mtu=1420 name=wg-to-capax
 /container add check-certificate=no cmd=/etc/telemt/telemtfile.live comment="MTProto telegram proxy" dns=192.168.97.1 envlists=TELEMT_ENVS healthcheck-cmd=CMD,/app/telemt,healthcheck,/etc/telemt/telemtfile.live,--mode,liveness healthcheck-status="good, output: " hostname=telemt interface=veth-telemt layer-dir=/docker/layers logging=yes memory-high=256.0MiB mountlists=TELEMT_VOLUMES name=telemt remote-image=ghcr.io/telemt/telemt:3.5.17 root-dir=/docker/runs/telemt start-on-boot=yes user=0:0 workdir=/tmp
@@ -330,11 +331,13 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /interface wireguard peers add allowed-address=172.30.30.0/24,10.0.0.5/32 client-allowed-address=::/0 !client-listen-port disabled=yes endpoint-port=12000 interface=wg-to-capax name=capax persistent-keepalive=10s public-key="rUDu2JBEFFtsgr3uZTGFBvWXTXolY2hYMUQo0/lTiBI="
 /interface wireguard peers add allowed-address=10.10.10.110/32,192.168.90.0/24 comment=anna interface=awg-unified name=anna persistent-keepalive=25s public-key="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
 /interface wireguard peers add allowed-address=10.10.10.99/32 comment=iPhoneAlxr interface=awg-unified name=iPhoneAlxr persistent-keepalive=25s public-key="dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs="
+/interface wireguard peers add allowed-address=10.10.10.130/32 !client-listen-port comment="030 edge overlay" disabled=yes interface=awg-edge name=edge public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
 /ip address add address=192.168.97.1/29 comment="local IP" interface=main-infrastructure-br network=192.168.97.0
 /ip address add address=10.255.255.1 comment="router id" interface=ospf-lo network=10.255.255.1
 /ip address add address=172.17.0.1/28 comment="docker network" interface=docker-infrastructure-br network=172.17.0.0
 /ip address add address=10.0.0.1/28 comment=vpn interface=wg-to-capax network=10.0.0.0
 /ip address add address=10.10.10.100/28 comment=awg-unified interface=awg-unified network=10.10.10.96
+/ip address add address=10.10.10.190/26 comment="030 edge overlay" disabled=yes interface=awg-edge network=10.10.10.128
 /ip dhcp-server add add-arp=yes address-pool=pool-dhcp authoritative=after-2sec-delay interface=main-infrastructure-br lease-time=1d name=main-dhcp-server
 /ip dns set allow-remote-requests=yes cache-max-ttl=1d max-concurrent-queries=200 max-concurrent-tcp-sessions=30 query-server-timeout=3s
 /ip upnp set show-dummy-rule=no
@@ -710,8 +713,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        6w5d09:39:36  \
-    \nTime:        2026-12-26 21:10:12  \
+    \nUptime:        6w6d23:09:36  \
+    \nTime:        2026-12-28 10:40:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
