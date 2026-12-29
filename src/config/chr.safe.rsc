@@ -1,4 +1,4 @@
-# 2026-12-29 12:57:36 by RouterOS 7.25.1
+# 2026-12-29 13:43:07 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -334,13 +334,14 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /interface wireguard peers add allowed-address=10.10.10.110/32,192.168.90.0/24 comment=anna interface=awg-unified name=anna persistent-keepalive=25s public-key="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
 /interface wireguard peers add allowed-address=10.10.10.99/32 comment=iPhoneAlxr interface=awg-unified name=iPhoneAlxr persistent-keepalive=25s public-key="dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs="
 /interface wireguard peers add allowed-address=10.10.10.130/32 !client-listen-port comment="030 edge overlay" disabled=yes interface=awg-edge name=edge public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
-/interface wireguard peers add allowed-address=10.10.10.130/32 !client-listen-port comment="030 edge native transport" interface=awg-unified name=edge-native persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
+/interface wireguard peers add allowed-address=10.10.10.130/32,192.168.0.128/28 !client-listen-port comment="030 edge native transport" interface=awg-unified name=edge-native persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
 /ip address add address=192.168.97.1/29 comment="local IP" interface=main-infrastructure-br network=192.168.97.0
 /ip address add address=10.255.255.1 comment="router id" interface=ospf-lo network=10.255.255.1
 /ip address add address=172.17.0.1/28 comment="docker network" interface=docker-infrastructure-br network=172.17.0.0
 /ip address add address=10.0.0.1/28 comment=vpn interface=wg-to-capax network=10.0.0.0
 /ip address add address=10.10.10.100/28 comment=awg-unified interface=awg-unified network=10.10.10.96
 /ip address add address=10.10.10.190/26 comment="030 edge overlay" disabled=yes interface=awg-edge network=10.10.10.128
+/ip address add address=10.10.10.190/26 comment="030 edge overlay" interface=awg-unified network=10.10.10.128
 /ip dhcp-server add add-arp=yes address-pool=pool-dhcp authoritative=after-2sec-delay interface=main-infrastructure-br lease-time=1d name=main-dhcp-server
 /ip dns set allow-remote-requests=yes cache-max-ttl=1d max-concurrent-queries=200 max-concurrent-tcp-sessions=30 query-server-timeout=3s
 /ip upnp set show-dummy-rule=no
@@ -723,8 +724,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w1d01:19:36  \
-    \nTime:        2026-12-29 12:50:12  \
+    \nUptime:        7w1d02:09:36  \
+    \nTime:        2026-12-29 13:40:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
