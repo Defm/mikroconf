@@ -1,4 +1,4 @@
-# 2026-12-29 12:19:59 by RouterOS 7.25.1
+# 2026-12-29 12:33:39 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -201,7 +201,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip firewall address-list add address=10.10.10.96/28 comment="AWG clients DNS" list=alist-fw-dns-allow
 /ip firewall address-list add address=10.10.10.96/28 comment="SSH - Self AWG" list=alist-fw-ssh-allow
 /ip firewall address-list add address=10.0.0.3 comment="SSH - Self l2tp" list=alist-fw-ssh-allow
-/ip firewall address-list add address=5.189.223.116 comment="RU CHR v4" list=alist-fw-ssh-allow
+/ip firewall address-list add address=5.189.223.116 comment="RU CHR v4,e4.usetheforce.io" list=alist-fw-ssh-allow
 /ip firewall address-list add address=10.255.255.1 comment="Winbox - Self lo" list=alist-fw-winbox-allow
 /ip firewall address-list add address=hcy086pz6xz.sn.mynetname.net comment=Home-Anna list=alist-fw-winbox-allow
 /ip firewall address-list add address=10.10.10.96/28 comment="Winbox - Self AWG" list=alist-fw-winbox-allow
@@ -212,6 +212,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip firewall address-list add address=192.0.2.1 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage2
 /ip firewall address-list add address=192.0.2.1 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage3
 /ip firewall address-list add address=185.13.148.14 list=alist-nat-external-ip
+/ip firewall address-list add address=e4.usetheforce.io comment="030 edge SSH e4" list=alist-fw-ssh-allow
 /ip firewall service-port set ftp disabled=yes
 /ip firewall service-port set tftp disabled=yes
 /ip firewall service-port set h323 disabled=yes
@@ -237,7 +238,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip service set api port=56911
 /ipv6 firewall address-list add address=::1/128 comment="SSH - Loopback" list=alist-fw-ssh-allow
 /ipv6 firewall address-list add address=2a02:e00:ffec:282::1/128 comment="SSH - Self" list=alist-fw-ssh-allow
-/ipv6 firewall address-list add address=2a11:27c0:105::981/128 comment="SSH - RU CHR v6" list=alist-fw-ssh-allow
+/ipv6 firewall address-list add address=2a11:27c0:105::981/128 comment="SSH - RU CHR v6,e6.usetheforce.io" list=alist-fw-ssh-allow
 /ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-ssh-ban
 /ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-ssh-stage1
 /ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-ssh-stage2
@@ -249,6 +250,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage1
 /ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage2
 /ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage3
+/ipv6 firewall address-list add address=e6.usetheforce.io comment="030 edge SSH e6" list=alist-fw-ssh-allow
 /ppp profile add address-list=l2tp-active-clients dns-server=8.8.8.8,8.8.4.4 interface-list=list-l2tp-tunnels local-address=10.0.0.1 name=l2tp-no-encrypt-site2site only-one=no remote-address=pool-vpn use-ipv6=no
 /ppp profile add address-list=l2tp-active-clients dns-server=8.8.8.8,8.8.4.4 interface-list=list-l2tp-tunnels local-address=10.0.0.1 name=l2tp-no-encrypt-ios-rw only-one=no remote-address=pool-rw
 /ppp profile add bridge-learning=no change-tcp-mss=no comment="used by \$SECRET" local-address=0.0.0.0 name=null only-one=yes remote-address=0.0.0.0 session-timeout=1s use-compression=no use-encryption=no use-mpls=no use-upnp=no
@@ -682,7 +684,9 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip route add comment="awg anna lan" dst-address=192.168.90.0/24 gateway=awg-unified routing-table=rmark-awg-to-anna
 /ipv6 route add comment="IPv6 default via B&K gw (static neighbor)" dst-address=::/0 gateway=2a02:e00:ffec::1%wan pref-src=2a02:e00:ffec:282::1
 /ipv6 firewall filter add action=accept chain=input comment="Allow ICMPv6" protocol=icmpv6
+/ipv6 firewall filter add action=jump chain=input comment="030 edge IPv6 services jump" dst-port=22,2223 jump-target=chain-edge-ipv6-services protocol=tcp
 /ipv6 firewall filter add action=jump chain=input comment="030 edge native transport jump" dst-port=51821 jump-target=chain-awg-native-transport protocol=udp
+/ipv6 firewall filter add action=jump chain=input comment="030 edge IPv6 services AWG jump" dst-port=51821 jump-target=chain-edge-ipv6-awg protocol=udp
 /ipv6 firewall filter add action=jump chain=input comment="Jump to RFC SSH Chain" dst-port=22,2223 jump-target=chain-ssh-staged-control protocol=tcp
 /ipv6 firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept SSH allow-list" src-address-list=alist-fw-ssh-allow
 /ipv6 firewall filter add action=drop chain=chain-ssh-staged-control comment="Drop SSH ban-list" src-address-list=alist-fw-ssh-ban
@@ -701,6 +705,11 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ipv6 firewall filter add action=accept chain=chain-winbox-staged-control comment="Accept remaining Winbox"
 /ipv6 firewall filter add action=accept chain=chain-awg-native-transport comment="030 edge native transport" dst-port=51821 protocol=udp
 /ipv6 firewall filter add action=return chain=chain-awg-native-transport comment="030 edge native transport return"
+/ipv6 firewall filter add action=accept chain=chain-edge-ipv6-services comment="030 edge IPv6 services established" connection-state=established,related
+/ipv6 firewall filter add action=accept chain=chain-edge-ipv6-services comment="030 edge IPv6 services SSH" dst-port=22,2223 protocol=tcp src-address-list=alist-fw-ssh-allow
+/ipv6 firewall filter add action=accept chain=chain-edge-ipv6-awg comment="030 edge IPv6 services AWG accept" dst-port=51821 protocol=udp src-address-list=alist-fw-ssh-allow
+/ipv6 firewall filter add action=return chain=chain-edge-ipv6-awg comment="030 edge IPv6 services AWG return"
+/ipv6 firewall filter add action=return chain=chain-edge-ipv6-services comment="030 edge IPv6 services return"
 /routing bgp template set default disabled=no output.network=bgp-networks
 /routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never redistribute="" router-id=chr-10.255.255.1 routing-table=main version=2 vrf=main
 /routing ospf area add area-id=0.0.0.0 disabled=no instance=routes-inject-into-main name=backbone type=default
@@ -717,8 +726,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w1d00:39:36  \
-    \nTime:        2026-12-29 12:10:12  \
+    \nUptime:        7w1d00:59:36  \
+    \nTime:        2026-12-29 12:30:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
