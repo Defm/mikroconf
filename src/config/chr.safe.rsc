@@ -1,4 +1,4 @@
-# 2026-12-29 12:45:27 by RouterOS 7.25.1
+# 2026-12-29 12:54:01 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -683,28 +683,30 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=no distance=200 dst-address=192.168.98.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
 /ip route add comment="awg anna lan" dst-address=192.168.90.0/24 gateway=awg-unified routing-table=rmark-awg-to-anna
 /ipv6 route add comment="IPv6 default via B&K gw (static neighbor)" dst-address=::/0 gateway=2a02:e00:ffec::1%wan pref-src=2a02:e00:ffec:282::1
-/ipv6 firewall filter add action=accept chain=input comment="Allow ICMPv6" protocol=icmpv6
-/ipv6 firewall filter add action=accept chain=chain-edge-ipv6-services comment="chain-edge-ipv6-services established" connection-state=established,related
-/ipv6 firewall filter add action=accept chain=chain-edge-ipv6-services comment="chain-edge-ipv6-services SSH" dst-port=22,2223 protocol=tcp src-address-list=alist-fw-ssh-allow
-/ipv6 firewall filter add action=accept chain=chain-edge-ipv6-services comment="chain-edge-ipv6-services native transport" dst-port=51821 protocol=udp src-address-list=alist-fw-ssh-allow
-/ipv6 firewall filter add action=return chain=chain-edge-ipv6-services comment="chain-edge-ipv6-services return"
-/ipv6 firewall filter add action=jump chain=input comment=chain-edge-ipv6-services jump-target=chain-edge-ipv6-services
-/ipv6 firewall filter add action=jump chain=input comment="Jump to RFC SSH Chain" dst-port=22,2223 jump-target=chain-ssh-staged-control protocol=tcp
+/ipv6 firewall filter add action=jump chain=input comment=chain-ssh-staged-control dst-port=22,2223 jump-target=chain-ssh-staged-control protocol=tcp
 /ipv6 firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept SSH allow-list" src-address-list=alist-fw-ssh-allow
 /ipv6 firewall filter add action=drop chain=chain-ssh-staged-control comment="Drop SSH ban-list" src-address-list=alist-fw-ssh-ban
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-ban address-list-timeout=1w3d chain=chain-ssh-staged-control comment="Transfer repeated attempts from SSH Stage 3 to Black-List" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage3
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage3 address-list-timeout=3m chain=chain-ssh-staged-control comment="Add succesive attempts to SSH Stage 3" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage2
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage2 address-list-timeout=40s chain=chain-ssh-staged-control comment="Add succesive attempts to SSH Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage1
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage1 address-list-timeout=5s chain=chain-ssh-staged-control comment="Add intial attempt to SSH Stage 1 List" connection-state=new protocol=tcp src-address-list=!alist-fw-ssh-allow
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-ban address-list-timeout=1w3d chain=chain-ssh-staged-control comment="Transfer repeated SSH attempts to Black-List" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage3
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage3 address-list-timeout=3m chain=chain-ssh-staged-control comment="Add successive SSH attempts to Stage 3" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage2
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage2 address-list-timeout=40s chain=chain-ssh-staged-control comment="Add successive SSH attempts to Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage1
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage1 address-list-timeout=5s chain=chain-ssh-staged-control comment="Add initial SSH attempt to Stage 1" connection-state=new protocol=tcp src-address-list=!alist-fw-ssh-allow
 /ipv6 firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept remaining SSH"
-/ipv6 firewall filter add action=jump chain=input comment="Jump to RFC Winbox Chain" dst-port=8291 jump-target=chain-winbox-staged-control protocol=tcp
+/ipv6 firewall filter add action=return chain=chain-ssh-staged-control comment="Return from SSH control"
+/ipv6 firewall filter add action=jump chain=input comment=chain-winbox-staged-control dst-port=8291 jump-target=chain-winbox-staged-control protocol=tcp
 /ipv6 firewall filter add action=accept chain=chain-winbox-staged-control comment="Accept Winbox allow-list" src-address-list=alist-fw-winbox-allow
 /ipv6 firewall filter add action=drop chain=chain-winbox-staged-control comment="Drop Winbox ban-list" src-address-list=alist-fw-winbox-ban
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-ban address-list-timeout=1w3d chain=chain-winbox-staged-control comment="Transfer repeated attempts from Winbox Stage 3 to Black-List" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage3
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage3 address-list-timeout=3m chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 3" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage2
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage2 address-list-timeout=40s chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage1
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage1 address-list-timeout=5s chain=chain-winbox-staged-control comment="Add Intial attempt to Winbox Stage 1" connection-state=new protocol=tcp src-address-list=!alist-fw-winbox-allow
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-ban address-list-timeout=1w3d chain=chain-winbox-staged-control comment="Transfer repeated Winbox attempts to Black-List" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage3
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage3 address-list-timeout=3m chain=chain-winbox-staged-control comment="Add successive Winbox attempts to Stage 3" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage2
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage2 address-list-timeout=40s chain=chain-winbox-staged-control comment="Add successive Winbox attempts to Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage1
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage1 address-list-timeout=5s chain=chain-winbox-staged-control comment="Add initial Winbox attempt to Stage 1" connection-state=new protocol=tcp src-address-list=!alist-fw-winbox-allow
 /ipv6 firewall filter add action=accept chain=chain-winbox-staged-control comment="Accept remaining Winbox"
+/ipv6 firewall filter add action=return chain=chain-winbox-staged-control comment="Return from Winbox control"
+/ipv6 firewall filter add action=accept chain=input comment="Allow ICMPv6 Input" protocol=icmpv6
+/ipv6 firewall filter add action=accept chain=forward comment="Allow ICMPv6 Forward" protocol=icmpv6
+/ipv6 firewall filter add action=accept chain=input comment="Allow AWG IPv6 Transport" dst-port=51821 protocol=udp
+/ipv6 firewall filter add action=accept chain=input comment="Accept Established Related IPv6" connection-state=established,related
+/ipv6 firewall filter add action=drop chain=input comment="Drop Other IPv6 Input"
+/ipv6 firewall filter add action=drop chain=forward comment="Drop Other IPv6 Forward"
 /routing bgp template set default disabled=no output.network=bgp-networks
 /routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never redistribute="" router-id=chr-10.255.255.1 routing-table=main version=2 vrf=main
 /routing ospf area add area-id=0.0.0.0 disabled=no instance=routes-inject-into-main name=backbone type=default
@@ -721,8 +723,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w1d01:09:36  \
-    \nTime:        2026-12-29 12:40:12  \
+    \nUptime:        7w1d01:19:36  \
+    \nTime:        2026-12-29 12:50:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
