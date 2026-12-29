@@ -1,4 +1,4 @@
-# 2026-12-29 12:54:01 by RouterOS 7.25.1
+# 2026-12-29 12:57:36 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -686,21 +686,21 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ipv6 firewall filter add action=jump chain=input comment=chain-ssh-staged-control dst-port=22,2223 jump-target=chain-ssh-staged-control protocol=tcp
 /ipv6 firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept SSH allow-list" src-address-list=alist-fw-ssh-allow
 /ipv6 firewall filter add action=drop chain=chain-ssh-staged-control comment="Drop SSH ban-list" src-address-list=alist-fw-ssh-ban
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-ban address-list-timeout=1w3d chain=chain-ssh-staged-control comment="Transfer repeated SSH attempts to Black-List" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage3
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage3 address-list-timeout=3m chain=chain-ssh-staged-control comment="Add successive SSH attempts to Stage 3" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage2
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage2 address-list-timeout=40s chain=chain-ssh-staged-control comment="Add successive SSH attempts to Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage1
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage1 address-list-timeout=5s chain=chain-ssh-staged-control comment="Add initial SSH attempt to Stage 1" connection-state=new protocol=tcp src-address-list=!alist-fw-ssh-allow
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-ban address-list-timeout=1w3d chain=chain-ssh-staged-control comment="Transfer repeated attempts from SSH Stage 3 to Black-List" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage3
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage3 address-list-timeout=3m chain=chain-ssh-staged-control comment="Add succesive attempts to SSH Stage 3" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage2
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage2 address-list-timeout=40s chain=chain-ssh-staged-control comment="Add succesive attempts to SSH Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage1
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage1 address-list-timeout=5s chain=chain-ssh-staged-control comment="Add intial attempt to SSH Stage 1" connection-state=new protocol=tcp src-address-list=!alist-fw-ssh-allow
 /ipv6 firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept remaining SSH"
-/ipv6 firewall filter add action=return chain=chain-ssh-staged-control comment="Return from SSH control"
+/ipv6 firewall filter add action=return chain=chain-ssh-staged-control comment="Return from chain-ssh-staged-control"
 /ipv6 firewall filter add action=jump chain=input comment=chain-winbox-staged-control dst-port=8291 jump-target=chain-winbox-staged-control protocol=tcp
 /ipv6 firewall filter add action=accept chain=chain-winbox-staged-control comment="Accept Winbox allow-list" src-address-list=alist-fw-winbox-allow
 /ipv6 firewall filter add action=drop chain=chain-winbox-staged-control comment="Drop Winbox ban-list" src-address-list=alist-fw-winbox-ban
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-ban address-list-timeout=1w3d chain=chain-winbox-staged-control comment="Transfer repeated Winbox attempts to Black-List" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage3
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage3 address-list-timeout=3m chain=chain-winbox-staged-control comment="Add successive Winbox attempts to Stage 3" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage2
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage2 address-list-timeout=40s chain=chain-winbox-staged-control comment="Add successive Winbox attempts to Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage1
-/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage1 address-list-timeout=5s chain=chain-winbox-staged-control comment="Add initial Winbox attempt to Stage 1" connection-state=new protocol=tcp src-address-list=!alist-fw-winbox-allow
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-ban address-list-timeout=1w3d chain=chain-winbox-staged-control comment="Transfer repeated attempts from Winbox Stage 3 to Black-List" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage3
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage3 address-list-timeout=3m chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 3" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage2
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage2 address-list-timeout=40s chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage1
+/ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage1 address-list-timeout=5s chain=chain-winbox-staged-control comment="Add Intial attempt to Winbox Stage 1" connection-state=new protocol=tcp src-address-list=!alist-fw-winbox-allow
 /ipv6 firewall filter add action=accept chain=chain-winbox-staged-control comment="Accept remaining Winbox"
-/ipv6 firewall filter add action=return chain=chain-winbox-staged-control comment="Return from Winbox control"
+/ipv6 firewall filter add action=return chain=chain-winbox-staged-control comment="Return from chain-winbox-staged-control"
 /ipv6 firewall filter add action=accept chain=input comment="Allow ICMPv6 Input" protocol=icmpv6
 /ipv6 firewall filter add action=accept chain=forward comment="Allow ICMPv6 Forward" protocol=icmpv6
 /ipv6 firewall filter add action=accept chain=input comment="Allow AWG IPv6 Transport" dst-port=51821 protocol=udp
