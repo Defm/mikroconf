@@ -1,4 +1,4 @@
-# 2026-12-29 13:43:07 by RouterOS 7.25.1
+# 2026-12-29 13:49:01 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -334,7 +334,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /interface wireguard peers add allowed-address=10.10.10.110/32,192.168.90.0/24 comment=anna interface=awg-unified name=anna persistent-keepalive=25s public-key="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
 /interface wireguard peers add allowed-address=10.10.10.99/32 comment=iPhoneAlxr interface=awg-unified name=iPhoneAlxr persistent-keepalive=25s public-key="dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs="
 /interface wireguard peers add allowed-address=10.10.10.130/32 !client-listen-port comment="030 edge overlay" disabled=yes interface=awg-edge name=edge public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
-/interface wireguard peers add allowed-address=10.10.10.130/32,192.168.0.128/28 !client-listen-port comment="030 edge native transport" interface=awg-unified name=edge-native persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
+/interface wireguard peers add allowed-address=10.10.10.130/32,10.10.10.140/32,192.168.0.128/28 !client-listen-port comment="030 edge native transport" interface=awg-unified name=edge-native persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
 /ip address add address=192.168.97.1/29 comment="local IP" interface=main-infrastructure-br network=192.168.97.0
 /ip address add address=10.255.255.1 comment="router id" interface=ospf-lo network=10.255.255.1
 /ip address add address=172.17.0.1/28 comment="docker network" interface=docker-infrastructure-br network=172.17.0.0
