@@ -1,14 +1,18 @@
 # fill it inside netwatch script
 :global globalNetwatchHostName
 :global globalNetwatchHostState
+:global globalNetwatchReportDomain
 
 # may be triggered twice per moment - snapshot globals first
 :local netwatchHostName $globalNetwatchHostName
 :local netwatchHostState $globalNetwatchHostState
+:local netwatchReportDomain [:tostr $globalNetwatchReportDomain]
 
 # init globals as far as we are inside *sys user account
 :global globalSafeScriptCall
 :if (!any $globalSafeScriptCall) do={ /system script run doEnvironmentSetup }
+:global globalReportSignal
+:if (!any $globalReportSignal) do={ /system script run doEnvironmentSetup }
 
 :local sysname [/system identity get name]
 :local scriptname "doNetwatchHost"
@@ -42,6 +46,10 @@ $globalScriptBeforeRun $scriptname "NETWATCH"
     :log warning $state
     $globalTgMessage value=$state
 
+    :if ($netwatchReportDomain = "ping") do={
+        $globalReportSignal "ping"
+    }
+
 } do={
     :set state "Error When $state: $errorDescr"
     $globalNoteMe value=$state
@@ -63,4 +71,5 @@ $globalNoteMe value=$inf
     $globalTgMessage value=$inf
     :error $inf
 }
+
 

@@ -1,0 +1,184 @@
+:local sysname [/system identity get name]
+:local scriptname "doReportController"
+:global globalScriptBeforeRun
+$globalScriptBeforeRun $scriptname
+
+:global globalReportRuntimeEnsure
+:if (!any $globalReportRuntimeEnsure) do={ /system script run doEnvironmentSetup }
+
+:global globalReportRuntimeEnsure
+:global globalReportSignal
+:global globalReportRender
+:global globalReportControllerTick
+:global globalReportLastRenderTick
+:global globalReportIpsecState
+:global globalReportRouteState
+:global globalReportRouteValue
+:global globalReportPingState
+:global globalReportPingRtt
+:global globalReportDnsValues
+:global globalReportClockState
+:global globalReportStamp
+:global globalReportUptime
+:global globalReportVersion
+:global globalReportPackages
+:global globalReportDirtyIpsec
+:global globalReportDirtyPing
+:global globalReportDirtyRoute
+:global globalReportDirtyDns
+:global globalReportDirtyClock
+
+$globalReportRuntimeEnsure
+:set globalReportControllerTick ($globalReportControllerTick + 1)
+
+:local sourceError ""
+:local renderNeeded false
+:local sourceOk true
+:local checkedIpsec $globalReportDirtyIpsec
+:local checkedPing $globalReportDirtyPing
+:local checkedRoute $globalReportDirtyRoute
+:local checkedDns $globalReportDirtyDns
+:local checkedClock $globalReportDirtyClock
+
+:onerror errorDescr in={
+    :local routeValue "unreachable"
+    :local routeState "unreachable"
+    /ip route {
+        :foreach routeId in=[find where dst-address="0.0.0.0/0" and active and routing-table=main] do={
+            :set routeState "reachable"
+            :set routeValue [:tostr [get $routeId gateway]]
+        }
+    }
+
+    :if ($routeState != $globalReportRouteState) do={
+        :set globalReportRouteState $routeState
+        :set globalReportRouteValue $routeValue
+        $globalReportSignal "route"
+        :set renderNeeded true
+    } else={
+        :if ($routeValue != $globalReportRouteValue and $routeState = "reachable") do={
+            :set globalReportRouteValue $routeValue
+            :set renderNeeded true
+        }
+    }
+} do={
+    :set sourceError ("route check failed: " . $errorDescr)
+}
+
+:onerror errorDescr in={
+    :local dnsValues [:toarray ""]
+    :foreach dnsId in=[/tool netwatch find where type=dns and host~"sn.mynetname.net"] do={
+        :local dnsName [:tostr [/tool netwatch get $dnsId name]]
+        :local statsText [:execute script=("/tool netwatch print stats from=" . $dnsId . " without-paging") as-string]
+        :local ipMarker "ip="
+        :local ipStart [:find $statsText $ipMarker]
+        :local dnsValue "unreachable"
+        :if ([:typeof $ipStart] != "nil") do={
+            :set ipStart ($ipStart + [:len $ipMarker])
+            :local ipEnd [:find $statsText " " $ipStart]
+            :if ([:typeof $ipEnd] = "nil") do={ :set ipEnd [:len $statsText] }
+            :set dnsValue [:pick $statsText $ipStart $ipEnd]
+        }
+        :set ($dnsValues->$dnsName) $dnsValue
+    }
+
+    :if ([:tostr $dnsValues] != [:tostr $globalReportDnsValues]) do={
+        :set globalReportDnsValues $dnsValues
+        $globalReportSignal "dns"
+        :set renderNeeded true
+    }
+} do={
+    :set sourceError ("DNS Netwatch check failed: " . $errorDescr)
+}
+
+:onerror errorDescr in={
+    :local clockState [/system ntp client get status]
+    :if ($clockState != $globalReportClockState) do={
+        :set globalReportClockState $clockState
+        $globalReportSignal "clock"
+        :set renderNeeded true
+    }
+} do={
+    :set sourceError ("NTP check failed: " . $errorDescr)
+}
+
+:onerror errorDescr in={
+    :local netwatchIds [/tool netwatch find where comment="ya.ru"]
+    :if ([:len $netwatchIds] = 0) do={
+        :if ($globalReportPingState != "unavailable" or $globalReportPingRtt != "unavailable") do={
+            :set globalReportPingState "unavailable"
+            :set globalReportPingRtt "unavailable"
+            :set renderNeeded true
+            $globalReportSignal "ping"
+        }
+    } else={
+        :local netwatchId [:pick $netwatchIds 0]
+        :local statsText [:execute script=("/tool netwatch print stats from=" . $netwatchId . " without-paging") as-string]
+        :local readStat do={
+            :local marker ($1 . "=")
+            :local valueStart [:find $2 $marker]
+            :if ([:typeof $valueStart] = "nil") do={ :return "" }
+            :set valueStart ($valueStart + [:len $marker])
+            :local valueEnd [:len $2]
+            :local separator [:find $2 " " $valueStart]
+            :if ([:typeof $separator] != "nil") do={ :set valueEnd $separator }
+            :set separator [:find $2 "\r" $valueStart]
+            :if ([:typeof $separator] != "nil" and $separator < $valueEnd) do={ :set valueEnd $separator }
+            :set separator [:find $2 "\n" $valueStart]
+            :if ([:typeof $separator] != "nil" and $separator < $valueEnd) do={ :set valueEnd $separator }
+            :return [:pick $2 $valueStart $valueEnd]
+        }
+        :local pingState [$readStat "status" $statsText]
+        :local pingRtt [$readStat "rtt-avg" $statsText]
+        :if ([:len $pingState] = 0) do={ :set pingState "unknown" }
+        :if ([:len $pingRtt] = 0) do={ :set pingRtt "unavailable" }
+        :if ($pingState != $globalReportPingState) do={
+            :set globalReportPingState $pingState
+            :set globalReportPingRtt $pingRtt
+            :set renderNeeded true
+            $globalReportSignal "ping"
+        } else={
+            :if ($pingRtt != $globalReportPingRtt) do={
+                :set globalReportPingRtt $pingRtt
+            }
+        }
+    }
+} do={
+    :set sourceError ("Netwatch stats check failed: " . $errorDescr)
+}
+
+:if ($globalReportLastRenderTick = 0) do={ :set renderNeeded true }
+:if (($globalReportControllerTick - $globalReportLastRenderTick) >= 30) do={ :set renderNeeded true }
+
+:if ([:len $sourceError] > 0) do={ :set sourceOk false }
+
+:if ($sourceOk and $renderNeeded) do={
+    :set globalReportStamp "INVALID CLOCK"
+    :if ($globalReportClockState = "synchronized") do={
+        :set globalReportStamp ("$[/system clock get date] $[/system clock get time]")
+    }
+    :set globalReportUptime [/system resource get uptime]
+
+    :local renderError [$globalReportRender]
+    :if ([:len $renderError] = 0) do={
+        :set globalReportLastRenderTick $globalReportControllerTick
+        :if ($checkedIpsec) do={ :set globalReportDirtyIpsec false }
+        :if ($checkedPing) do={ :set globalReportDirtyPing false }
+        :if ($checkedRoute) do={ :set globalReportDirtyRoute false }
+        :if ($checkedDns) do={ :set globalReportDirtyDns false }
+        :if ($checkedClock) do={ :set globalReportDirtyClock false }
+    } else={
+        :log error $renderError
+    }
+} else={
+    :if ($sourceOk) do={
+        :if ($checkedIpsec) do={ :set globalReportDirtyIpsec false }
+        :if ($checkedPing) do={ :set globalReportDirtyPing false }
+        :if ($checkedRoute) do={ :set globalReportDirtyRoute false }
+        :if ($checkedDns) do={ :set globalReportDirtyDns false }
+        :if ($checkedClock) do={ :set globalReportDirtyClock false }
+    }
+}
+
+:if (!$sourceOk) do={ :log error $sourceError }
+

@@ -10,9 +10,15 @@ $globalScriptBeforeRun $scriptname
 :global globalCallSftp
 :global globalKnockKnock
 :global globalOnPrimaryPartition
+:local generateOk true
+:local emailOk true
+:local sftpOk true
 :local itsOk true
 :local state ""
-:local firstError ""
+:local firstGenerateError ""
+:local firstEmailError ""
+:local firstSftpError ""
+:local generatedArtifacts 0
 
 :local rosVer [:tonum [:pick [/system resource get version] 0 1]]
 :local sysver "NA"
@@ -63,15 +69,7 @@ $globalScriptBeforeRun $scriptname
     :error $state
 }
 
-:onerror errorDescr in={
-    :local smtpserv [:resolve "$ftpServer"]
-} do={
-    :set state "WARNING: FTP server '$ftpServer' unreachable - skipping backup!"
-    :log error $state
-    $globalNoteMe value=$state
-    :error $state
-}
-
+# SFTP endpoint is checked inside the independent SFTP delivery phase
 :local fname "BACKUP-$sysname-$stamp"
 
 $globalNoteMe value="Clearing previous backups.." verbose=true
@@ -114,111 +112,96 @@ $globalNoteMe value="Clearing previous backups.." verbose=true
 } do={
     :set state "Error When $state: $errorDescr"
     $globalNoteMe value=$state
-    :if ([:len $firstError] = 0) do={ :set firstError $state }
-    :set itsOk false
+    :if ([:len $firstGenerateError] = 0) do={ :set firstGenerateError $state }
+    :set generateOk false
 }
 
-:if ($itsOk) do={
 
-    # "break-loop" leaves remaining uploads after sftp-session-cut
-    :onerror errorDescr in={
+# SMTP delivery is independent from SFTP and knockknock
+:if ($generateOk) do={
+    :set generatedArtifacts [:len [/file find where name~$ramBackupPattern]]
+    :if ([:len [/file find name=$ramConfigLatest]] > 0) do={ :set generatedArtifacts ($generatedArtifacts + 1) }
+    :if ($generatedArtifacts = 0) do={
+        :set generateOk false
+        :set firstGenerateError "no backup artifacts created"
+    }
+}
 
-        :if ($useFtp) do={
-            # SFTP uploads look like bruteforce on CHR without knockknock
-            :set state "Opening firewall for SFTP (knockknock)"
-            $globalNoteMe value=$state verbose=true
-            :local errorDef [$globalKnockKnock $scriptname]
-            :if ([:len $errorDef] > 0) do={ :error $errorDef }
-        }
-
-        :foreach backupFile in=[/file find] do={
-
-            :local buFile [/file get $backupFile name]
-
-            :if ([:typeof [:find $buFile $fname]] != "nil") do={
-
-                :local itsUnsafe ($buFile ~ ".unsafe.rsc")
-
-                :if ($useFtp) do={
-
-                    :onerror errorDescr in={
-                        :local dst "$ftpBinRoot$buFile"
-                        :if ([:typeof [:find $buFile $ramDiskPrefix]] = "num") do={
-                            :set dst ("$ftpBinRoot" . [:pick $buFile [:len $ramDiskPrefix] [:len $buFile]])
-                        }
-                        :set state "Uploading $buFile to SFTP ($dst)"
-                        $globalNoteMe value=$state verbose=true
-
-                        :local errorDef [$globalCallSftp $buFile $dst]
-                        :if ([:len $errorDef] > 0) do={ :error $errorDef }
-
-                        $globalNoteMe value="Done" verbose=true
-                    } do={
-                        :set state "Error When $state: $errorDescr"
-                        $globalNoteMe value=$state
-                        :if ([:len $firstError] = 0) do={ :set firstError $state }
-                        :set itsOk false
-                        :if ($errorDescr ~ "^sftp-session-cut") do={
-                            :error "break-loop"
-                        }
-                    }
+:if ($generateOk and $useSmtp) do={
+    :foreach backupFile in=[/file find] do={
+        :local buFile [/file get $backupFile name]
+        :local isUnsafe ([:typeof [:find $buFile ".unsafe.rsc"]] != "nil")
+        :local isEmailFile (([:typeof [:find $buFile ".backup"]] != "nil") or ([:typeof [:find $buFile ".safe.rsc"]] != "nil"))
+        :if ([:typeof [:find $buFile $fname]] != "nil" and !$isUnsafe and $isEmailFile) do={
+            :onerror errorDescr in={
+                :set state "Uploading $buFile to SMTP"
+                $globalNoteMe value=$state verbose=true
+                /tool e-mail send to=$smtpAddress body=$smtpBody subject=$smtpSubject file=$buFile tls=starttls
+                :delay 15s
+                :if ([/tool e-mail get last-status] != "succeeded") do={
+                    :error "e-mail last-status is not succeeded"
                 }
+                $globalNoteMe value="Done" verbose=true
+            } do={
+                :set emailOk false
+                :set state "Error When $state: $errorDescr"
+                $globalNoteMe value=$state
+                :if ([:len $firstEmailError] = 0) do={ :set firstEmailError $state }
+            }
+        }
+    }
+}
 
-                :if ($useSmtp and !$itsUnsafe) do={
-                    :onerror errorDescr in={
-                        :set state "Uploading $buFile to SMTP"
-                        $globalNoteMe value=$state verbose=true
+# SFTP delivery is independent from SMTP and may require knockknock
+:if ($generateOk and $useFtp) do={
+    :onerror errorDescr in={
+        :local ftpIp [:resolve "$ftpServer"]
+        :if ([:len $ftpIp] = 0) do={ :error "FTP server '$ftpServer' did not resolve" }
 
-                        # email works in background, delay needed
-                        /tool e-mail send to=$smtpAddress body=$smtpBody subject=$smtpSubject file=$buFile tls=starttls
+        :set state "Opening firewall for SFTP (knockknock)"
+        $globalNoteMe value=$state verbose=true
+        :local errorDef [$globalKnockKnock $scriptname]
+        :if ([:len $errorDef] > 0) do={ :error $errorDef }
 
-                        # waiting for email to be delivered
-                        :delay 15s
-
-                        :if ([/tool e-mail get last-status] != "succeeded") do={
-                            :error "e-mail last-status is not succeeded"
-                        }
-
-                        $globalNoteMe value="Done" verbose=true
-                    } do={
-                        :set state "Error When $state: $errorDescr"
-                        $globalNoteMe value=$state
-                        :if ([:len $firstError] = 0) do={ :set firstError $state }
-                        :set itsOk false
+    :foreach backupFile in=[/file find] do={
+        :local buFile [/file get $backupFile name]
+        :if ([:typeof [:find $buFile $fname]] != "nil") do={
+            :onerror errorDescr in={
+                    :local dst "$ftpBinRoot$buFile"
+                    :if ([:typeof [:find $buFile $ramDiskPrefix]] = "num") do={
+                        :set dst ("$ftpBinRoot" . [:pick $buFile [:len $ramDiskPrefix] [:len $buFile]])
                     }
+                    :set state "Uploading $buFile to SFTP ($dst)"
+                    $globalNoteMe value=$state verbose=true
+                    :local errorDef [$globalCallSftp $buFile $dst]
+                    :if ([:len $errorDef] > 0) do={ :error $errorDef }
+                    $globalNoteMe value="Done" verbose=true
+                } do={
+                    :set sftpOk false
+                    :set state "Error When $state: $errorDescr"
+                    $globalNoteMe value=$state
+                    :if ([:len $firstSftpError] = 0) do={ :set firstSftpError $state }
                 }
             }
         }
 
-        :if ($useFtp and $useFtpGit) do={
-            :onerror errorDescr in={
-                :if ([:len [/file find name=$ramConfigLatest]] = 0) do={
-                    :error "config source $configLatestName not found"
-                }
+        :if ([:len [/file find name=$ramConfigLatest]] > 0) do={
                 :set state "Uploading $configLatestName to SFTP ($ftpConfigLatest)"
                 $globalNoteMe value=$state verbose=true
                 :local errorDef [$globalCallSftp $ramConfigLatest $ftpConfigLatest]
                 :if ([:len $errorDef] > 0) do={ :error $errorDef }
                 $globalNoteMe value="Done" verbose=true
-            } do={
-                :set state "Error When $state: $errorDescr"
-                $globalNoteMe value=$state
-                :if ([:len $firstError] = 0) do={ :set firstError $state }
-                :set itsOk false
-                :if ($errorDescr ~ "^sftp-session-cut") do={
-                    :error "break-loop"
-                }
             }
-        }
-
     } do={
-        :if (!($errorDescr ~ "^break-loop")) do={
-            :set state "Error When $state: $errorDescr"
-            $globalNoteMe value=$state
-            :if ([:len $firstError] = 0) do={ :set firstError $state }
-            :set itsOk false
-        }
+        :set sftpOk false
+        :set state "Error When SFTP delivery: $errorDescr"
+        $globalNoteMe value=$state
+        :if ([:len $firstSftpError] = 0) do={ :set firstSftpError $state }
     }
+}
+
+:if (!$generateOk or !$emailOk or ($useFtp and !$sftpOk)) do={
+    :set itsOk false
 }
 
 $globalNoteMe value="Housekeeping.." verbose=true
@@ -227,11 +210,15 @@ $globalNoteMe value="Housekeeping.." verbose=true
 
 :local inf ""
 :if ($itsOk) do={
-    :set inf "✓ SUCCESS $scriptname on $sysname: automatic backup completed"
-}
-
-:if (!$itsOk) do={
-    :set inf "✗ FAILED $scriptname on $sysname: $firstError"
+    :set inf "✓ SUCCESS $scriptname on $sysname: backup generated, email sent"
+    :if ($useFtp) do={ :set inf ($inf . ", SFTP uploaded") }
+} else={
+    :set inf "✗ FAILED $scriptname on $sysname:"
+    :if ([:len $firstGenerateError] > 0) do={ :set inf ($inf . " backup generation failed: " . $firstGenerateError) }
+    :if (!$emailOk) do={ :set inf ($inf . " email failed: " . $firstEmailError) } else={ :set inf ($inf . " email sent successfully") }
+    :if ($useFtp) do={
+        :if (!$sftpOk) do={ :set inf ($inf . " SFTP failed: " . $firstSftpError) } else={ :set inf ($inf . " SFTP uploaded successfully") }
+    }
 }
 
 $globalNoteMe value=$inf

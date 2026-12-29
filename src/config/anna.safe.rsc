@@ -1,4 +1,4 @@
-# 2026-12-22 15:09:01 by RouterOS 7.25.1
+# 2026-12-30 00:30:15 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -120,7 +120,7 @@
 /ip dns static add cname=anna.home name=anna type=CNAME
 /ip dns static add address=192.168.90.1 match-subdomain=yes name=anna.home type=A
 /ip dns static add cname=wb.home name=wb type=CNAME
-/ip dns static add address=192.168.90.3 comment="Netwatch checkup at 22:33:57" name=wb.home type=A
+/ip dns static add address=192.168.90.3 comment="Netwatch checkup at 21:43:41" name=wb.home type=A
 /ip dns static add cname=chr.home name=chr type=CNAME
 /ip dns static add address=192.168.97.1 name=chr.home type=A
 /ip dns static add cname=mikrouter.home name=mikrouter type=CNAME
@@ -441,6 +441,7 @@
 /ip dns static add address=192.168.90.90 comment=<AUTO:DHCP:main-dhcp-server> name=El-WorkePlace.home ttl=5m type=A
 /ip dns static add address=192.168.90.70 comment=<AUTO:DHCP:main-dhcp-server> name=MINIALX.home ttl=5m type=A
 /ip dns static add address-list=alist-mangle-byedpi-YT comment="DPI Hack YT Music" forward-to=DOH-Google match-subdomain=yes name=music.youtube.com type=FWD
+/ip dns static add address=10.10.10.190 comment="030 A2 backup overlay" name=backup-chr-overlay.usetheforce.io type=A
 /ip dns static add address=46.39.51.193 name=ftpserver.org type=A
 /ip firewall address-list add address=192.168.90.0/24 list=alist-fw-local-subnets
 /ip firewall address-list add address=192.168.90.0/24 list=alist-nat-local-subnets
@@ -503,6 +504,12 @@
 /ip firewall address-list add address=192.168.168.0/24 list=alist-fw-winbox-allow
 /ip firewall address-list add address=172.16.16.128/26 comment=chain-docker-gw-transit list=alist-fw-containers
 /ip firewall address-list add address=172.17.1.2 comment="awg-proxy veth" list=alist-awg-proxy
+/ip firewall address-list add address=10.10.10.128/26 comment="030 overlay cross-allow" list=alist-fw-ssh-allow
+/ip firewall address-list add address=10.10.10.128/26 comment="030 overlay cross-allow" list=alist-fw-winbox-allow
+/ip firewall address-list add address=e4.usetheforce.io comment="030 edge public endpoint" list=alist-fw-ssh-allow
+/ip firewall address-list add address=c4.usetheforce.io comment="030 CHR public endpoint" list=alist-fw-ssh-allow
+/ip firewall address-list add address=e4.usetheforce.io comment="030 edge public endpoint" list=alist-fw-winbox-allow
+/ip firewall address-list add address=c4.usetheforce.io comment="030 CHR public endpoint" list=alist-fw-winbox-allow
 /ip firewall address-list add address=46.39.51.193 list=alist-nat-external-ip
 /ip firewall layer7-protocol add name="resolve local" regexp=".home|[0-9]+.[0-9]+.168.192.in-addr.arpa"
 /ip firewall service-port set tftp disabled=yes
@@ -547,6 +554,10 @@
 /ip service set www-ssl available-from=192.168.90.0/24 certificate=C.anna.proxy@CHR disabled=no port=4443
 /ip service set api disabled=yes
 /ip service set api-ssl disabled=yes
+/ipv6 firewall address-list add address=e6.usetheforce.io comment="030 edge public IPv6 endpoint" list=alist-fw-ssh-allow
+/ipv6 firewall address-list add address=c6.usetheforce.io comment="030 CHR public IPv6 endpoint" list=alist-fw-ssh-allow
+/ipv6 firewall address-list add address=e6.usetheforce.io comment="030 edge public IPv6 endpoint" list=alist-fw-winbox-allow
+/ipv6 firewall address-list add address=c6.usetheforce.io comment="030 CHR public IPv6 endpoint" list=alist-fw-winbox-allow
 /routing filter rule add chain=ospf-in comment="drop DEFAULT ROUTE" disabled=no rule="if ( protocol ospf && dst-len==0 ) { set comment DISCARDED-GLOBAL ; set pref-src 10.0.0.3 ; reject; }"
 /routing filter rule add chain=ospf-in comment="accept inter area routes" disabled=no rule="if ( protocol ospf && ospf-type inter ) { set comment OSPF-LOCAL-AREA ;  accept; }"
 /routing filter rule add chain=ospf-in comment="accept AWG client network from CHR" disabled=no rule="if ( protocol ospf && dst in 10.10.10.96/28 ) { set comment OSPF-AWG-CLIENTS ; accept; }"
@@ -599,31 +610,29 @@
 /routing bgp template add afi=ip as=65000 disabled=yes hold-time=4m input.filter=bgp_in keepalive-time=1m multihop=yes name=antifilter-template output.filter-chain=bgp-out-filter-reject-all .network=alist-antifilter-bgp .no-client-to-client-reflection=yes routing-table=rmark-vpn-redirect
 /routing ospf instance add comment="OSPF Common - inject into \"specific\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-vpn originate-default=never out-filter-chain=ospf-out-filter-reject-all redistribute="" router-id=anna-10.255.255.3 routing-table=main version=2 vrf=main
 /routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=yes in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never out-filter-chain=ospf-out-filter-reject-all router-id=anna-main-10.255.0.3 routing-table=main version=2 vrf=main
+/routing ospf instance add comment="030 OSPF native overlay" in-filter-chain=ospf-in name=anna-main originate-default=never out-filter-chain=ospf-out-filter-reject-all router-id=10.255.255.140 routing-table=main version=2 vrf=main
 /routing ospf area add area-id=0.0.0.0 disabled=no instance=routes-inject-into-vpn name=backbone-vpn type=default
 /routing ospf area add area-id=0.0.0.3 default-cost=10 disabled=no instance=routes-inject-into-vpn name=anna-space-vpn no-summaries type=stub
 /routing ospf area add area-id=0.0.0.3 default-cost=10 disabled=no instance=routes-inject-into-main name=anna-space-main no-summaries type=stub
 /routing ospf area add area-id=0.0.0.0 disabled=no instance=routes-inject-into-main name=backbone-main type=default
+/routing ospf area add area-id=0.0.0.0 comment="030 OSPF native overlay" instance=anna-main name=anna-main-backbone type=default
 /snmp community set [ find default=yes ] addresses=192.168.90.0/24 authentication-protocol=SHA256 encryption-protocol=AES name=globus
 /snmp community add addresses=::/0 disabled=yes name=public
 /system clock set time-zone-name=Europe/Moscow
 /system identity set name=anna
-/system note set note="Ipsec:         okay \
-    \nRoute:     10.20.225.1 \
-    \nVersion:         7.25.1 \
-    \nUptime:        2d16:27:34  \
-    \nTime:        2026-12-22 15:00:13  \
-    \nPing:    0 ms  \
-    \nChr:        185.13.148.14  \
-    \nMik:        178.65.91.156  \
-    \nAnna:        46.39.51.193  \
-    \nClock:        synchronized  \
-    \n * wireless  \
-    \n * netinstall  \
-    \n * rose-storage  \
-    \n * iot  \
-    \n * container  \
-    \n * routeros  \
-    \n" show-at-cli-login=yes
+/system leds settings set all-leds-off=immediate
+/system note set note="Ipsec:           unknown\
+    \nRoute:           reachable\
+    \nVersion:         7.25.1\
+    \nUptime:          02:26:41\
+    \n\
+    \nReport refreshed: 2026-12-30 00:08:38\
+    \nPing:             4ms367us\
+    \nAnna:              46.39.51.193\
+    \nChr:              185.13.148.14\
+    \nMik:              178.65.91.156\
+    \nClock:           synchronized\
+    \n * netinstall;  * iot;  * container;  * wireless;  * routeros;  * rose-storage; " show-at-cli-login=yes
 /system ntp client set enabled=yes
 /system ntp server set enabled=yes
 /system ntp client servers add address=85.21.78.91
@@ -642,14 +651,13 @@
 /system scheduler add !days interval=5d name=doBackup on-event="/system script run doBackup" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-date=2018-06-26 start-time=21:13:00
 /system scheduler add !days interval=30m name=doHeatFlag on-event="/system script run doHeatFlag" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-date=2018-07-10 start-time=15:10:00
 /system scheduler add !days interval=1h name=doCollectSpeedStats on-event="/system script run doCollectSpeedStats" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-date=2018-07-13 start-time=03:25:00
-/system scheduler add !days interval=1h name=doCheckPingRate on-event="/system script run doCheckPingRate" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-date=2018-07-13 start-time=02:25:00
 /system scheduler add !days interval=1d name=doLEDoff on-event="/system script run doLEDoff" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-date=2018-09-09 start-time=23:30:00
 /system scheduler add !days interval=1d name=doLEDon on-event="/system script run doLEDon" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-date=2018-09-09 start-time=07:00:00
 /system scheduler add !days interval=1d name=doCreateTrafficAccountingQueues on-event="/system script run doCreateTrafficAccountingQueues" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-date=2018-09-09 start-time=08:00:00
 /system scheduler add !days interval=10m name=doIPSECPunch on-event="/system script run doIPSECPunch" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-date=2018-09-09 start-time=08:00:00
-/system scheduler add !days interval=10m name=doCoolConsole on-event="/system script run doCoolConsole" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-date=2018-09-09 start-time=07:00:00
 /system scheduler add !days interval=1d name=doFlushLogs on-event="/system script run doFlushLogs" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-date=2023-05-02 start-time=02:00:00
 /system scheduler add !days name=doStartupScript on-event="/system script run doStartupScript;" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-time=startup
+/system scheduler add !days interval=1m name=doReportController on-event="/system script run doReportController" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-date=2026-12-24 start-time=11:35:38
 /system script add comment="Creates static DNS entres for DHCP clients in the named DHCP server. Hostnames passed to DHCP are appended with the zone" dont-require-permissions=yes name=doUpdateStaticDNSviaDHCP owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\r\
     \n:local scriptname \"doUpdateStaticDNSviaDHCP\"\r\
     \n:global globalScriptBeforeRun\r\
@@ -976,172 +984,6 @@
     \n\
     \n:if (\$itsOk and !\$payLoad) do={\
     \n    :set inf \"\E2\9C\93 SUCCESS \$scriptname on \$sysname: no external IP address update needed\"\
-    \n}\
-    \n\
-    \n:if (!\$itsOk) do={\
-    \n    :set inf \"\E2\9C\97 FAILED \$scriptname on \$sysname: \$state\"\
-    \n}\
-    \n\
-    \n\$globalNoteMe value=\$inf\
-    \n\
-    \n:if (!\$itsOk) do={\
-    \n    \$globalTgMessage value=\$inf\
-    \n    :error \$inf\
-    \n}\
-    \n\r\
-    \n"
-/system script add comment="Runs once on startup and makes console welcome message pretty" dont-require-permissions=yes name=doCoolConsole owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
-    \n:local scriptname \"doCoolConsole\"\
-    \n:global globalScriptBeforeRun\
-    \n\$globalScriptBeforeRun \$scriptname\
-    \n\
-    \n:global globalNoteMe\
-    \n:global globalTgMessage\
-    \n:global globalOnPrimaryPartition\
-    \n:local itsOk true\
-    \n:local state \"\"\
-    \n\
-    \n:local logcontenttemp \"\"\
-    \n:local logcontent \"\"\
-    \n\
-    \n# predicate-like helper: returns resolved address or \"ERROR\"\
-    \n:local safeResolve do={\
-    \n    :local host \"ERROR\"\
-    \n    :if ([:len \$1] != 0) do={\
-    \n        :onerror errorDescr in={\
-    \n            :set host [:resolve \"\$1\"]\
-    \n        } do={\
-    \n            :log error \"FAIL resolving: \$1 (\$errorDescr)\"\
-    \n            :put \"FAIL resolving: \$1\"\
-    \n        }\
-    \n    } else={\
-    \n        :log error \"FAIL resolving: empty host name\"\
-    \n        :put \"FAIL resolving: empty host name\"\
-    \n    }\
-    \n    :return \$host\
-    \n}\
-    \n\
-    \n:onerror errorDescr in={\
-    \n\
-    \n    :local rosVer [:tonum [:pick [/system resource get version] 0 1]]\
-    \n    :local sysver \"NA\"\
-    \n    :if ([:len [/system package find where name=\"system\" and disabled=no]] > 0 and \$rosVer = 6) do={\
-    \n        :set sysver [/system package get system version]\
-    \n    }\
-    \n    :if ([:len [/system package find where name=\"routeros\" and disabled=no]] > 0 and \$rosVer = 7) do={\
-    \n        :set sysver [/system package get routeros version]\
-    \n    }\
-    \n\
-    \n    :set state \"Picking default route\"\
-    \n\
-    \n    :local defaultRoute \"unreachable\"\
-    \n    /ip route {\
-    \n        :foreach i in=[find where dst-address=\"0.0.0.0/0\" and active and routing-table=main] do={\
-    \n            :set defaultRoute [:tostr [/ip route get \$i gateway]]\
-    \n        }\
-    \n    }\
-    \n\
-    \n    :set state \"Picking ipsec\"\
-    \n\
-    \n    :local ipsecState \"okay\"\
-    \n    /ip ipsec policy {\
-    \n        :foreach vpnEndpoint in=[find (!disabled and !template)] do={\
-    \n            :local ph2state [get value-name=ph2-state \$vpnEndpoint]\
-    \n            :if (\$ph2state != \"established\") do={\
-    \n                :set ipsecState \"issues found\"\
-    \n            }\
-    \n        }\
-    \n    }\
-    \n\
-    \n    :if (![\$globalOnPrimaryPartition]) do={\
-    \n        :set state \"WARNING: the system booted up from fallback partition!\"\
-    \n        :log error \$state\
-    \n        \$globalNoteMe value=\$state\
-    \n\
-    \n        :set logcontenttemp \"\$state\"\
-    \n        :set logcontent (\"\$logcontent\" . \"\$logcontenttemp\" . \" \\n\")\
-    \n    }\
-    \n\
-    \n    :set logcontenttemp \"Ipsec:         \$ipsecState\"\
-    \n    :set logcontent (\"\$logcontent\" . \"\$logcontenttemp\" . \" \\n\")\
-    \n    :set logcontenttemp \"Route:     \$defaultRoute\"\
-    \n    :set logcontent (\"\$logcontent\" . \"\$logcontenttemp\" . \" \\n\")\
-    \n    :set logcontenttemp \"Version:         \$sysver\"\
-    \n    :set logcontent (\"\$logcontent\" . \"\$logcontenttemp\" . \" \\n\")\
-    \n    :set logcontenttemp \"Uptime:        \$[/system resource get uptime]\"\
-    \n    :set logcontent (\"\$logcontent\" . \"\$logcontenttemp\" . \"  \\n\")\
-    \n\
-    \n    :local avgRttA 0\
-    \n    :local numPing 6\
-    \n    :local latency \"NA\"\
-    \n\
-    \n    :set state \"Yandex connection test\"\
-    \n\
-    \n    :local latencySite \"Ya.ru\"\
-    \n    :local yaResolve [\$safeResolve \$latencySite]\
-    \n\
-    \n    :set state \"Picking latency\"\
-    \n\
-    \n    :if (\$yaResolve != \"ERROR\") do={\
-    \n        :for tmpA from=1 to=\$numPing step=1 do={\
-    \n            /tool flood-ping count=1 size=38 address=\$yaResolve do={ :set avgRttA (\$\"avg-rtt\" + \$avgRttA) }\
-    \n            :delay 1s\
-    \n        }\
-    \n        :set latency [:tostr (\$avgRttA / \$numPing)]\
-    \n    } else={\
-    \n        :set latency \"unreachable\"\
-    \n    }\
-    \n\
-    \n    :set state \"Resolving CHR, MIK, ANNA\"\
-    \n\
-    \n    :local chrResolve [\$safeResolve \"accb195e0dffc6bb.sn.mynetname.net\"]\
-    \n    :if (\$chrResolve = \"ERROR\") do={ :set chrResolve \"unreachable\" }\
-    \n\
-    \n    :local mikResolve [\$safeResolve \"673706ed7949.sn.mynetname.net\"]\
-    \n    :if (\$mikResolve = \"ERROR\") do={ :set mikResolve \"unreachable\" }\
-    \n\
-    \n    :local annaResolve [\$safeResolve \"hcy086pz6xz.sn.mynetname.net\"]\
-    \n    :if (\$annaResolve = \"ERROR\") do={ :set annaResolve \"unreachable\" }\
-    \n\
-    \n    :set logcontenttemp \"Time:        \$[/system clock get date] \$[/system clock get time]\"\
-    \n    :set logcontent (\"\$logcontent\" . \"\$logcontenttemp\" . \"  \\n\")\
-    \n    :set logcontenttemp \"Ping:    \$latency ms\"\
-    \n    :set logcontent (\"\$logcontent\" . \"\$logcontenttemp\" . \"  \\n\")\
-    \n\
-    \n    :set logcontenttemp \"Chr:        \$chrResolve\"\
-    \n    :set logcontent (\"\$logcontent\" . \"\$logcontenttemp\" . \"  \\n\")\
-    \n    :set logcontenttemp \"Mik:        \$mikResolve\"\
-    \n    :set logcontent (\"\$logcontent\" . \"\$logcontenttemp\" . \"  \\n\")\
-    \n    :set logcontenttemp \"Anna:        \$annaResolve\"\
-    \n    :set logcontent (\"\$logcontent\" . \"\$logcontenttemp\" . \"  \\n\")\
-    \n\
-    \n    :set logcontenttemp \"Clock:        \$[/system ntp client get status]\"\
-    \n    :set logcontent (\"\$logcontent\" . \"\$logcontenttemp\" . \"  \\n\")\
-    \n\
-    \n    :set state \"Listing packages\"\
-    \n\
-    \n    /system/package {\
-    \n        :foreach pkg in=[find (!disabled)] do={\
-    \n            :local pkgName [get value-name=name \$pkg]\
-    \n            :set logcontent (\"\$logcontent\" . \" * \$pkgName\" . \"  \\n\")\
-    \n        }\
-    \n    }\
-    \n\
-    \n    :set state \"Setting global note\"\
-    \n    \$globalNoteMe value=\$state verbose=true\
-    \n\
-    \n    /system note set note=\"\$logcontent\"\
-    \n    \$globalNoteMe value=\"Done\" verbose=true\
-    \n\
-    \n} do={\
-    \n    :set state \"Error When \$state: \$errorDescr\"\
-    \n    \$globalNoteMe value=\$state\
-    \n    :set itsOk false\
-    \n}\
-    \n\
-    \n:local inf \"\"\
-    \n:if (\$itsOk) do={\
-    \n    :set inf \"\E2\9C\93 SUCCESS \$scriptname on \$sysname: console note refreshed\"\
     \n}\
     \n\
     \n:if (!\$itsOk) do={\
@@ -1578,86 +1420,6 @@
     \n}\r\
     \n\r\
     \n"
-/system script add comment="This one checks some latencies (2 hosts, one is 8.8.8.8) and warns if its over \$ms value" dont-require-permissions=yes name=doCheckPingRate owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
-    \n:local scriptname \"doCheckPingRate\"\
-    \n:global globalScriptBeforeRun\
-    \n\$globalScriptBeforeRun \$scriptname\
-    \n\
-    \n:global globalNoteMe\
-    \n:global globalTgMessage\
-    \n:local itsOk true\
-    \n:local state \"\"\
-    \n\
-    \n# latency threshold (ms) - alert via Telegram when exceeded\
-    \n:local maxMs 20\
-    \n:local numPing 6\
-    \n:local toPingIp1 8.8.8.8\
-    \n:local latencySite \"ya.ru\"\
-    \n\
-    \n:onerror errorDescr in={\
-    \n\
-    \n    :set state \"Resolving \$latencySite\"\
-    \n    \$globalNoteMe value=\$state\
-    \n    :local host [:resolve \$latencySite]\
-    \n    :local toPingIp2 \$host\
-    \n\
-    \n    :set state \"Checking ping rate \$host\"\
-    \n    \$globalNoteMe value=\$state\
-    \n\
-    \n    :local avgRttA 0\
-    \n    :local avgRttB 0\
-    \n\
-    \n    :for tmpA from=1 to=\$numPing step=1 do={\
-    \n        /tool flood-ping count=1 size=38 address=\$toPingIp1 do={\
-    \n            :set avgRttA (\$\"avg-rtt\" + \$avgRttA)\
-    \n        }\
-    \n        /tool flood-ping count=1 size=38 address=\$toPingIp2 do={\
-    \n            :set avgRttB (\$\"avg-rtt\" + \$avgRttB)\
-    \n        }\
-    \n        :delay 1s\
-    \n    }\
-    \n\
-    \n    :set state (\"Ping Average for \$toPingIp1: \" . [:tostr (\$avgRttA / \$numPing)] . \"ms\")\
-    \n    \$globalNoteMe value=\$state\
-    \n\
-    \n    :set state (\"Ping Average for \$host: \" . [:tostr (\$avgRttB / \$numPing)] . \"ms\")\
-    \n    \$globalNoteMe value=\$state\
-    \n\
-    \n    :local rate (\$avgRttB / \$numPing)\
-    \n\
-    \n    :if (\$rate >= \$maxMs) do={\
-    \n        :set state \"Yandex latency is too high (\$rate ms, over \$maxMs ms)\"\
-    \n        \$globalNoteMe value=\$state\
-    \n        :log warning \$state\
-    \n        \$globalTgMessage value=\$state\
-    \n    } else={\
-    \n        :set state \"Yandex latency ok (\$rate ms)\"\
-    \n        \$globalNoteMe value=\$state\
-    \n    }\
-    \n\
-    \n} do={\
-    \n    :set state \"Error When \$state: \$errorDescr\"\
-    \n    \$globalNoteMe value=\$state\
-    \n    :set itsOk false\
-    \n}\
-    \n\
-    \n:local inf \"\"\
-    \n:if (\$itsOk) do={\
-    \n    :set inf \"\E2\9C\93 SUCCESS \$scriptname on \$sysname: \$state\"\
-    \n}\
-    \n\
-    \n:if (!\$itsOk) do={\
-    \n    :set inf \"\E2\9C\97 FAILED \$scriptname on \$sysname: \$state\"\
-    \n}\
-    \n\
-    \n\$globalNoteMe value=\$inf\
-    \n\
-    \n:if (!\$itsOk) do={\
-    \n    \$globalTgMessage value=\$inf\
-    \n    :error \$inf\
-    \n}\
-    \n\r\
-    \n"
 /system script add comment="Some sound" dont-require-permissions=yes name=doSomeAlarm owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\r\
     \n:local scriptname \"doSomeAlarm\"\r\
     \n:global globalScriptBeforeRun\r\
@@ -1874,17 +1636,21 @@
     \n}\r\
     \n\r\
     \n"
-/system script add comment="Netwatch handler OnDown" dont-require-permissions=yes name=doNetwatchHost owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source="# fill it inside netwatch script\
+/system script add comment="Netwatch handler OnDown" dont-require-permissions=yes name=doNetwatchHost owner=automation policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source="# fill it inside netwatch script\
     \n:global globalNetwatchHostName\
     \n:global globalNetwatchHostState\
+    \n:global globalNetwatchReportDomain\
     \n\
     \n# may be triggered twice per moment - snapshot globals first\
     \n:local netwatchHostName \$globalNetwatchHostName\
     \n:local netwatchHostState \$globalNetwatchHostState\
+    \n:local netwatchReportDomain [:tostr \$globalNetwatchReportDomain]\
     \n\
     \n# init globals as far as we are inside *sys user account\
     \n:global globalSafeScriptCall\
     \n:if (!any \$globalSafeScriptCall) do={ /system script run doEnvironmentSetup }\
+    \n:global globalReportSignal\
+    \n:if (!any \$globalReportSignal) do={ /system script run doEnvironmentSetup }\
     \n\
     \n:local sysname [/system identity get name]\
     \n:local scriptname \"doNetwatchHost\"\
@@ -1918,6 +1684,10 @@
     \n    :log warning \$state\
     \n    \$globalTgMessage value=\$state\
     \n\
+    \n    :if (\$netwatchReportDomain = \"ping\") do={\
+    \n        \$globalReportSignal \"ping\"\
+    \n    }\
+    \n\
     \n} do={\
     \n    :set state \"Error When \$state: \$errorDescr\"\
     \n    \$globalNoteMe value=\$state\
@@ -1939,7 +1709,7 @@
     \n    \$globalTgMessage value=\$inf\
     \n    :error \$inf\
     \n}\
-    \n\r\
+    \n\
     \n"
 /system script add comment="DHCP service OnLease handler, should be called from DHCP server script page (see mikrotik manual available variables \$leaseBound, \$leaseServerName etc..)" dont-require-permissions=yes name=doDHCPLeaseTrack owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source="# fill it inside dhcp lease-script\
     \n:global globalLeaseBound\
@@ -2027,7 +1797,7 @@
     \n/system script environment remove [find]\r\
     \n\r\
     \n"
-/system script add comment="Startup script" dont-require-permissions=yes name=doStartupScript owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
+/system script add comment="Startup script" dont-require-permissions=yes name=doStartupScript owner=automation policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
     \n:local scriptname \"doStartupScript\"\
     \n\
     \n# reset current\
@@ -2093,7 +1863,6 @@
     \n\
     \n:if (any \$globalSafeScriptCall) do={\
     \n    \$globalSafeScriptCall \"doImperialMarch\" \"STARTUP\"\
-    \n    \$globalSafeScriptCall \"doCoolConsole\" \"STARTUP\"\
     \n} else={\
     \n    :log error \"Environment is not ready - skipping startup chain (STARTUP context)\"\
     \n}\
@@ -2107,7 +1876,7 @@
     \n:set inf \"\$scriptname on \$sysname: system restart detected\"\
     \n:if (any \$globalNoteMe) do={ \$globalNoteMe value=\$inf }\
     \n:if (any \$globalTgMessage) do={ \$globalTgMessage value=\$inf }\
-    \n\r\
+    \n\
     \n"
 /system script add comment="Updates remote VPN server (CHR) IPSEC policies for this mikrotik client via SSH when external IP changed" dont-require-permissions=yes name=doSuperviseCHRviaSSH owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
     \n:local scriptname \"doSuperviseCHRviaSSH\"\
@@ -2228,7 +1997,7 @@
     \n}\r\
     \n\r\
     \n"
-/system script add comment="Punches IPSEC policies when they're not in 'established' state" dont-require-permissions=yes name=doIPSECPunch owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
+/system script add comment="Punches IPSEC policies when they're not in 'established' state" dont-require-permissions=yes name=doIPSECPunch owner=automation policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
     \n:local scriptname \"doIPSECPunch\"\
     \n:global globalScriptBeforeRun\
     \n\$globalScriptBeforeRun \$scriptname\
@@ -2236,6 +2005,11 @@
     \n:global globalNoteMe\
     \n:global globalTgMessage\
     \n:global globalPeerRetryCount\
+    \n:global globalReportRuntimeEnsure\
+    \n:global globalReportSignal\
+    \n:global globalReportIpsecState\
+    \n:if (!any \$globalReportRuntimeEnsure) do={ /system script run doEnvironmentSetup }\
+    \n\$globalReportRuntimeEnsure\
     \n:local itsOk true\
     \n:local state \"\"\
     \n\
@@ -2753,6 +2527,13 @@
     \n    :set errorMessage (\$errorMessage . \"; \" . [:len \$policiesOfflineAfter] . \" policies offline after recovery\")\
     \n}\
     \n\
+    \n:local reportIpsecState \"okay\"\
+    \n:if (!\$itsOk) do={ :set reportIpsecState \"issues found\" }\
+    \n:if (\$reportIpsecState != \$globalReportIpsecState) do={\
+    \n    :set globalReportIpsecState \$reportIpsecState\
+    \n    \$globalReportSignal \"ipsec\"\
+    \n}\
+    \n\
     \n:if (!\$itsOk) do={\
     \n    :set state \"IPSec/L2TP Monitor: FAILURES DETECTED - \$errorMessage\"\
     \n}\
@@ -2772,7 +2553,7 @@
     \n    \$globalTgMessage value=\$inf\
     \n    :error \$inf\
     \n}\
-    \n\r\
+    \n\
     \n"
 /system script add comment="A template to track hotspot users" dont-require-permissions=yes name=doHotspotLoginTrack owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source="# fill it inside hotspot on-login\r\
     \n:global globalHotspotUser\r\
@@ -2852,7 +2633,7 @@
     \n}\r\
     \n\r\
     \n"
-/system script add comment="Setups global functions, called by the other scripts (runs once on startup)" dont-require-permissions=yes name=doEnvironmentSetup owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source="# Example call\
+/system script add comment="Setups global functions, called by the other scripts (runs once on startup)" dont-require-permissions=yes name=doEnvironmentSetup owner=automation policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source="# Example call\
     \n# \$globalNoteMe value=\"12345\"\
     \n# \$globalNoteMe value=\"progress\" verbose=true\
     \n# outputs \$value using both :put and :log info\
@@ -3708,8 +3489,9 @@
     \n\
     \n# Example call\
     \n# :local errorDef [\$globalKnockKnock \$scriptname]\
-    \n# :local errorDef [\$globalKnockKnock \$scriptname \"1.2.3.4\"]\
-    \n# calls globalApplyKnock on CHR with invocation-scoped parameters, then waits 15s\
+    \n# uses SSH_KNOCK_SOURCE_IP only for the remote temporary SSH allow-list;\
+    \n# SSH_SERVER remains the DNS target for RPC and SFTP and is routed normally\
+    \n# through the selected overlay after DNS resolution\
     \n# returns \"\" on success, error text otherwise\
     \n:global globalKnockKnock\
     \n:if (!any \$globalKnockKnock) do={\
@@ -3717,18 +3499,24 @@
     \n\
     \n        :global globalNoteMe\
     \n        :global globalCallSSH\
+    \n        :global globalSecret\
     \n\
     \n        :local comment [:tostr \$1]\
     \n        :if ([:len \$comment] = 0) do={\
     \n            :return \"knockknock: empty comment\"\
     \n        }\
     \n\
-    \n        :local wanIp [/ip cloud get public-address]\
-    \n        :if ([:len \$2] > 0) do={ :set wanIp \$2 }\
+    \n        # A2: the SFTP/RPC target stays a DNS name in SSH_SERVER. The tunnel\
+    \n        # is selected by ordinary routing after DNS resolution; this value is\
+    \n        # only the source IP to open on the remote SSH allow-list.\
+    \n        :local knockIp \"\$[\$globalSecret get SSH_KNOCK_SOURCE_IP]\"\
+    \n        :if ([:typeof [:toip \$knockIp]] != \"ip\") do={\
+    \n            :return \"knockknock: SSH_KNOCK_SOURCE_IP is not an IP address\"\
+    \n        }\
     \n\
-    \n        :local asyncCmd \":global globalApplyKnock; \\\$globalApplyKnock ip=\$wanIp comment=\\\"\$comment\\\"\"\
+    \n        :local asyncCmd (\":global globalApplyKnock; \\\$globalApplyKnock ip=\" . [:tostr \$knockIp] . \" comment=\" . [:tostr \$comment])\
     \n\
-    \n        :local state \"Making SFTP backdoor for \$wanIp via SSH\"\
+    \n        :local state \"Making SFTP backdoor for \$knockIp via SSH_SERVER DNS endpoint\"\
     \n        \$globalNoteMe value=\$state verbose=true\
     \n\
     \n        :local errorDef [\$globalCallSSH \$asyncCmd]\
@@ -3740,11 +3528,146 @@
     \n        \$globalNoteMe value=\$state verbose=true\
     \n\
     \n        # remote payload clears stage1/2/3; wait before opening the SFTP batch\
-    \n        :set state \"Waiting backdoor for \$wanIp for some seconds..\"\
+    \n        # remote payload clears stage1/2/3; wait before opening the SFTP batch\
+    \n        :set state \"Waiting backdoor for \$knockIp for some seconds..\"\
     \n        \$globalNoteMe value=\$state verbose=true\
     \n        :delay 15s\
     \n\
     \n        :return \"\"\
+    \n    }\
+    \n}\
+    \n\
+    \n# Example call\
+    \n# \$globalReportRuntimeEnsure\
+    \n# initializes report state and report event signals once\
+    \n:global globalReportRuntimeEnsure\
+    \n:if (!any \$globalReportRuntimeEnsure) do={\
+    \n    :global globalReportRuntimeEnsure do={\
+    \n\
+    \n        :global globalReportRuntimeInitialized\
+    \n        :global globalReportIpsecState\
+    \n        :global globalReportRouteState\
+    \n        :global globalReportRouteValue\
+    \n        :global globalReportPingState\
+    \n        :global globalReportPingRtt\
+    \n        :global globalReportDnsValues\
+    \n        :global globalReportClockState\
+    \n        :global globalReportStamp\
+    \n        :global globalReportUptime\
+    \n        :global globalReportVersion\
+    \n        :global globalReportPackages\
+    \n        :global globalReportDirtyIpsec\
+    \n        :global globalReportDirtyPing\
+    \n        :global globalReportDirtyRoute\
+    \n        :global globalReportDirtyDns\
+    \n        :global globalReportDirtyClock\
+    \n        :global globalReportControllerTick\
+    \n        :global globalReportLastRenderTick\
+    \n\
+    \n        :if (!any \$globalReportRuntimeInitialized) do={\
+    \n            :set globalReportRuntimeInitialized true\
+    \n            :set globalReportIpsecState \"unknown\"\
+    \n            :set globalReportRouteState \"unknown\"\
+    \n            :set globalReportRouteValue \"unknown\"\
+    \n            :set globalReportPingState \"unknown\"\
+    \n            :set globalReportPingRtt \"unavailable\"\
+    \n            :set globalReportDnsValues [:toarray \"\"]\
+    \n            :set globalReportClockState \"unknown\"\
+    \n            :set globalReportStamp \"INVALID CLOCK\"\
+    \n            :set globalReportUptime \"unknown\"\
+    \n            :local rosVer [:tonum [:pick [/system resource get version] 0 1]]\
+    \n            :if ([:len [/system package find where name=\"system\" and disabled=no]] > 0 and \$rosVer = 6) do={\
+    \n                :set globalReportVersion [/system package get system version]\
+    \n            }\
+    \n            :if ([:len [/system package find where name=\"routeros\" and disabled=no]] > 0 and \$rosVer = 7) do={\
+    \n                :set globalReportVersion [/system package get routeros version]\
+    \n            }\
+    \n            :local packages \"\"\
+    \n            /system/package {\
+    \n                :foreach pkg in=[find (!disabled)] do={\
+    \n                    :local pkgName [get value-name=name \$pkg]\
+    \n                    :set packages (\$packages . \" * \" . \$pkgName . \"; \")\
+    \n                }\
+    \n            }\
+    \n            :set globalReportPackages \$packages\
+    \n            :set globalReportDirtyIpsec false\
+    \n            :set globalReportDirtyPing false\
+    \n            :set globalReportDirtyRoute false\
+    \n            :set globalReportDirtyDns false\
+    \n            :set globalReportDirtyClock false\
+    \n            :set globalReportControllerTick 0\
+    \n            :set globalReportLastRenderTick 0\
+    \n        }\
+    \n    }\
+    \n}\
+    \n\
+    \n:global globalReportSignal\
+    \n:if (!any \$globalReportSignal) do={\
+    \n    :global globalReportSignal do={\
+    \n\
+    \n        :global globalReportRuntimeEnsure\
+    \n        :global globalReportDirtyIpsec\
+    \n        :global globalReportDirtyPing\
+    \n        :global globalReportDirtyRoute\
+    \n        :global globalReportDirtyDns\
+    \n        :global globalReportDirtyClock\
+    \n\
+    \n        \$globalReportRuntimeEnsure\
+    \n\
+    \n        :if (\$1 = \"ipsec\") do={ :set globalReportDirtyIpsec true }\
+    \n        :if (\$1 = \"ping\") do={ :set globalReportDirtyPing true }\
+    \n        :if (\$1 = \"route\") do={ :set globalReportDirtyRoute true }\
+    \n        :if (\$1 = \"dns\") do={ :set globalReportDirtyDns true }\
+    \n        :if (\$1 = \"clock\") do={ :set globalReportDirtyClock true }\
+    \n\
+    \n        :if ((\$1 != \"ipsec\") and (\$1 != \"ping\") and (\$1 != \"route\") and (\$1 != \"dns\") and (\$1 != \"clock\")) do={\
+    \n            :log warning (\"Unknown report domain: \" . [:tostr \$1])\
+    \n        }\
+    \n    }\
+    \n}\
+    \n\
+    \n:global globalReportRender\
+    \n:if (!any \$globalReportRender) do={\
+    \n    :global globalReportRender do={\
+    \n\
+    \n        :global globalReportRuntimeEnsure\
+    \n        :global globalReportIpsecState\
+    \n        :global globalReportRouteState\
+    \n        :global globalReportPingState\
+    \n        :global globalReportPingRtt\
+    \n        :global globalReportDnsValues\
+    \n        :global globalReportClockState\
+    \n        :global globalReportStamp\
+    \n        :global globalReportUptime\
+    \n        :global globalReportVersion\
+    \n        :global globalReportPackages\
+    \n\
+    \n        \$globalReportRuntimeEnsure\
+    \n\
+    \n        :local renderError \"\"\
+    \n        :onerror errorDescr in={\
+    \n            :local note \"\"\
+    \n            :local clockState [:tostr \$globalReportClockState]\
+    \n            :local reportStamp [:tostr \$globalReportStamp]\
+    \n            :local uptime [:tostr \$globalReportUptime]\
+    \n\
+    \n            :set note (\"Ipsec:           \" . [:tostr \$globalReportIpsecState] . \"\\n\")\
+    \n            :set note (\$note . \"Route:           \" . [:tostr \$globalReportRouteState] . \"\\n\")\
+    \n            :set note (\$note . \"Version:         \" . [:tostr \$globalReportVersion] . \"\\n\")\
+    \n            :set note (\$note . \"Uptime:          \" . \$uptime . \"\\n\\n\")\
+    \n            :set note (\$note . \"Report refreshed: \" . \$reportStamp . \"\\n\")\
+    \n            :set note (\$note . \"Ping:             \" . [:tostr \$globalReportPingRtt] . \"\\n\")\
+    \n            :foreach dnsName,dnsValue in=\$globalReportDnsValues do={\
+    \n                :set note (\$note . [:tostr \$dnsName] . \":              \" . [:tostr \$dnsValue] . \"\\n\")\
+    \n            }\
+    \n            :set note (\$note . \"Clock:           \" . \$clockState . \"\\n\")\
+    \n            :set note (\$note . [:tostr \$globalReportPackages])\
+    \n            /system note set note=\$note\
+    \n        } do={\
+    \n            :set renderError (\"report render failed: \" . \$errorDescr)\
+    \n        }\
+    \n\
+    \n        :return \$renderError\
     \n    }\
     \n}\
     \n\
@@ -3905,7 +3828,7 @@
     \n}\
     \n\r\
     \n"
-/system script add comment="Common backup script to ftp/email using both raw/plain formats. Can also be used to collect Git config history" dont-require-permissions=yes name=doBackup owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
+/system script add comment="Common backup script to ftp/email using both raw/plain formats. Can also be used to collect Git config history" dont-require-permissions=yes name=doBackup owner=automation policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
     \n:local scriptname \"doBackup\"\
     \n:global globalScriptBeforeRun\
     \n\$globalScriptBeforeRun \$scriptname\
@@ -3917,9 +3840,15 @@
     \n:global globalCallSftp\
     \n:global globalKnockKnock\
     \n:global globalOnPrimaryPartition\
+    \n:local generateOk true\
+    \n:local emailOk true\
+    \n:local sftpOk true\
     \n:local itsOk true\
     \n:local state \"\"\
-    \n:local firstError \"\"\
+    \n:local firstGenerateError \"\"\
+    \n:local firstEmailError \"\"\
+    \n:local firstSftpError \"\"\
+    \n:local generatedArtifacts 0\
     \n\
     \n:local rosVer [:tonum [:pick [/system resource get version] 0 1]]\
     \n:local sysver \"NA\"\
@@ -3970,15 +3899,7 @@
     \n    :error \$state\
     \n}\
     \n\
-    \n:onerror errorDescr in={\
-    \n    :local smtpserv [:resolve \"\$ftpServer\"]\
-    \n} do={\
-    \n    :set state \"WARNING: FTP server '\$ftpServer' unreachable - skipping backup!\"\
-    \n    :log error \$state\
-    \n    \$globalNoteMe value=\$state\
-    \n    :error \$state\
-    \n}\
-    \n\
+    \n# SFTP endpoint is checked inside the independent SFTP delivery phase\
     \n:local fname \"BACKUP-\$sysname-\$stamp\"\
     \n\
     \n\$globalNoteMe value=\"Clearing previous backups..\" verbose=true\
@@ -4021,111 +3942,96 @@
     \n} do={\
     \n    :set state \"Error When \$state: \$errorDescr\"\
     \n    \$globalNoteMe value=\$state\
-    \n    :if ([:len \$firstError] = 0) do={ :set firstError \$state }\
-    \n    :set itsOk false\
+    \n    :if ([:len \$firstGenerateError] = 0) do={ :set firstGenerateError \$state }\
+    \n    :set generateOk false\
     \n}\
     \n\
-    \n:if (\$itsOk) do={\
     \n\
-    \n    # \"break-loop\" leaves remaining uploads after sftp-session-cut\
-    \n    :onerror errorDescr in={\
+    \n# SMTP delivery is independent from SFTP and knockknock\
+    \n:if (\$generateOk) do={\
+    \n    :set generatedArtifacts [:len [/file find where name~\$ramBackupPattern]]\
+    \n    :if ([:len [/file find name=\$ramConfigLatest]] > 0) do={ :set generatedArtifacts (\$generatedArtifacts + 1) }\
+    \n    :if (\$generatedArtifacts = 0) do={\
+    \n        :set generateOk false\
+    \n        :set firstGenerateError \"no backup artifacts created\"\
+    \n    }\
+    \n}\
     \n\
-    \n        :if (\$useFtp) do={\
-    \n            # SFTP uploads look like bruteforce on CHR without knockknock\
-    \n            :set state \"Opening firewall for SFTP (knockknock)\"\
-    \n            \$globalNoteMe value=\$state verbose=true\
-    \n            :local errorDef [\$globalKnockKnock \$scriptname]\
-    \n            :if ([:len \$errorDef] > 0) do={ :error \$errorDef }\
-    \n        }\
-    \n\
-    \n        :foreach backupFile in=[/file find] do={\
-    \n\
-    \n            :local buFile [/file get \$backupFile name]\
-    \n\
-    \n            :if ([:typeof [:find \$buFile \$fname]] != \"nil\") do={\
-    \n\
-    \n                :local itsUnsafe (\$buFile ~ \".unsafe.rsc\")\
-    \n\
-    \n                :if (\$useFtp) do={\
-    \n\
-    \n                    :onerror errorDescr in={\
-    \n                        :local dst \"\$ftpBinRoot\$buFile\"\
-    \n                        :if ([:typeof [:find \$buFile \$ramDiskPrefix]] = \"num\") do={\
-    \n                            :set dst (\"\$ftpBinRoot\" . [:pick \$buFile [:len \$ramDiskPrefix] [:len \$buFile]])\
-    \n                        }\
-    \n                        :set state \"Uploading \$buFile to SFTP (\$dst)\"\
-    \n                        \$globalNoteMe value=\$state verbose=true\
-    \n\
-    \n                        :local errorDef [\$globalCallSftp \$buFile \$dst]\
-    \n                        :if ([:len \$errorDef] > 0) do={ :error \$errorDef }\
-    \n\
-    \n                        \$globalNoteMe value=\"Done\" verbose=true\
-    \n                    } do={\
-    \n                        :set state \"Error When \$state: \$errorDescr\"\
-    \n                        \$globalNoteMe value=\$state\
-    \n                        :if ([:len \$firstError] = 0) do={ :set firstError \$state }\
-    \n                        :set itsOk false\
-    \n                        :if (\$errorDescr ~ \"^sftp-session-cut\") do={\
-    \n                            :error \"break-loop\"\
-    \n                        }\
-    \n                    }\
+    \n:if (\$generateOk and \$useSmtp) do={\
+    \n    :foreach backupFile in=[/file find] do={\
+    \n        :local buFile [/file get \$backupFile name]\
+    \n        :local isUnsafe ([:typeof [:find \$buFile \".unsafe.rsc\"]] != \"nil\")\
+    \n        :local isEmailFile (([:typeof [:find \$buFile \".backup\"]] != \"nil\") or ([:typeof [:find \$buFile \".safe.rsc\"]] != \"nil\"))\
+    \n        :if ([:typeof [:find \$buFile \$fname]] != \"nil\" and !\$isUnsafe and \$isEmailFile) do={\
+    \n            :onerror errorDescr in={\
+    \n                :set state \"Uploading \$buFile to SMTP\"\
+    \n                \$globalNoteMe value=\$state verbose=true\
+    \n                /tool e-mail send to=\$smtpAddress body=\$smtpBody subject=\$smtpSubject file=\$buFile tls=starttls\
+    \n                :delay 15s\
+    \n                :if ([/tool e-mail get last-status] != \"succeeded\") do={\
+    \n                    :error \"e-mail last-status is not succeeded\"\
     \n                }\
+    \n                \$globalNoteMe value=\"Done\" verbose=true\
+    \n            } do={\
+    \n                :set emailOk false\
+    \n                :set state \"Error When \$state: \$errorDescr\"\
+    \n                \$globalNoteMe value=\$state\
+    \n                :if ([:len \$firstEmailError] = 0) do={ :set firstEmailError \$state }\
+    \n            }\
+    \n        }\
+    \n    }\
+    \n}\
     \n\
-    \n                :if (\$useSmtp and !\$itsUnsafe) do={\
-    \n                    :onerror errorDescr in={\
-    \n                        :set state \"Uploading \$buFile to SMTP\"\
-    \n                        \$globalNoteMe value=\$state verbose=true\
+    \n# SFTP delivery is independent from SMTP and may require knockknock\
+    \n:if (\$generateOk and \$useFtp) do={\
+    \n    :onerror errorDescr in={\
+    \n        :local ftpIp [:resolve \"\$ftpServer\"]\
+    \n        :if ([:len \$ftpIp] = 0) do={ :error \"FTP server '\$ftpServer' did not resolve\" }\
     \n\
-    \n                        # email works in background, delay needed\
-    \n                        /tool e-mail send to=\$smtpAddress body=\$smtpBody subject=\$smtpSubject file=\$buFile tls=starttls\
+    \n        :set state \"Opening firewall for SFTP (knockknock)\"\
+    \n        \$globalNoteMe value=\$state verbose=true\
+    \n        :local errorDef [\$globalKnockKnock \$scriptname]\
+    \n        :if ([:len \$errorDef] > 0) do={ :error \$errorDef }\
     \n\
-    \n                        # waiting for email to be delivered\
-    \n                        :delay 15s\
-    \n\
-    \n                        :if ([/tool e-mail get last-status] != \"succeeded\") do={\
-    \n                            :error \"e-mail last-status is not succeeded\"\
-    \n                        }\
-    \n\
-    \n                        \$globalNoteMe value=\"Done\" verbose=true\
-    \n                    } do={\
-    \n                        :set state \"Error When \$state: \$errorDescr\"\
-    \n                        \$globalNoteMe value=\$state\
-    \n                        :if ([:len \$firstError] = 0) do={ :set firstError \$state }\
-    \n                        :set itsOk false\
+    \n    :foreach backupFile in=[/file find] do={\
+    \n        :local buFile [/file get \$backupFile name]\
+    \n        :if ([:typeof [:find \$buFile \$fname]] != \"nil\") do={\
+    \n            :onerror errorDescr in={\
+    \n                    :local dst \"\$ftpBinRoot\$buFile\"\
+    \n                    :if ([:typeof [:find \$buFile \$ramDiskPrefix]] = \"num\") do={\
+    \n                        :set dst (\"\$ftpBinRoot\" . [:pick \$buFile [:len \$ramDiskPrefix] [:len \$buFile]])\
     \n                    }\
+    \n                    :set state \"Uploading \$buFile to SFTP (\$dst)\"\
+    \n                    \$globalNoteMe value=\$state verbose=true\
+    \n                    :local errorDef [\$globalCallSftp \$buFile \$dst]\
+    \n                    :if ([:len \$errorDef] > 0) do={ :error \$errorDef }\
+    \n                    \$globalNoteMe value=\"Done\" verbose=true\
+    \n                } do={\
+    \n                    :set sftpOk false\
+    \n                    :set state \"Error When \$state: \$errorDescr\"\
+    \n                    \$globalNoteMe value=\$state\
+    \n                    :if ([:len \$firstSftpError] = 0) do={ :set firstSftpError \$state }\
     \n                }\
     \n            }\
     \n        }\
     \n\
-    \n        :if (\$useFtp and \$useFtpGit) do={\
-    \n            :onerror errorDescr in={\
-    \n                :if ([:len [/file find name=\$ramConfigLatest]] = 0) do={\
-    \n                    :error \"config source \$configLatestName not found\"\
-    \n                }\
+    \n        :if ([:len [/file find name=\$ramConfigLatest]] > 0) do={\
     \n                :set state \"Uploading \$configLatestName to SFTP (\$ftpConfigLatest)\"\
     \n                \$globalNoteMe value=\$state verbose=true\
     \n                :local errorDef [\$globalCallSftp \$ramConfigLatest \$ftpConfigLatest]\
     \n                :if ([:len \$errorDef] > 0) do={ :error \$errorDef }\
     \n                \$globalNoteMe value=\"Done\" verbose=true\
-    \n            } do={\
-    \n                :set state \"Error When \$state: \$errorDescr\"\
-    \n                \$globalNoteMe value=\$state\
-    \n                :if ([:len \$firstError] = 0) do={ :set firstError \$state }\
-    \n                :set itsOk false\
-    \n                :if (\$errorDescr ~ \"^sftp-session-cut\") do={\
-    \n                    :error \"break-loop\"\
-    \n                }\
     \n            }\
-    \n        }\
-    \n\
     \n    } do={\
-    \n        :if (!(\$errorDescr ~ \"^break-loop\")) do={\
-    \n            :set state \"Error When \$state: \$errorDescr\"\
-    \n            \$globalNoteMe value=\$state\
-    \n            :if ([:len \$firstError] = 0) do={ :set firstError \$state }\
-    \n            :set itsOk false\
-    \n        }\
+    \n        :set sftpOk false\
+    \n        :set state \"Error When SFTP delivery: \$errorDescr\"\
+    \n        \$globalNoteMe value=\$state\
+    \n        :if ([:len \$firstSftpError] = 0) do={ :set firstSftpError \$state }\
     \n    }\
+    \n}\
+    \n\
+    \n:if (!\$generateOk or !\$emailOk or (\$useFtp and !\$sftpOk)) do={\
+    \n    :set itsOk false\
     \n}\
     \n\
     \n\$globalNoteMe value=\"Housekeeping..\" verbose=true\
@@ -4134,11 +4040,15 @@
     \n\
     \n:local inf \"\"\
     \n:if (\$itsOk) do={\
-    \n    :set inf \"\E2\9C\93 SUCCESS \$scriptname on \$sysname: automatic backup completed\"\
-    \n}\
-    \n\
-    \n:if (!\$itsOk) do={\
-    \n    :set inf \"\E2\9C\97 FAILED \$scriptname on \$sysname: \$firstError\"\
+    \n    :set inf \"\E2\9C\93 SUCCESS \$scriptname on \$sysname: backup generated, email sent\"\
+    \n    :if (\$useFtp) do={ :set inf (\$inf . \", SFTP uploaded\") }\
+    \n} else={\
+    \n    :set inf \"\E2\9C\97 FAILED \$scriptname on \$sysname:\"\
+    \n    :if ([:len \$firstGenerateError] > 0) do={ :set inf (\$inf . \" backup generation failed: \" . \$firstGenerateError) }\
+    \n    :if (!\$emailOk) do={ :set inf (\$inf . \" email failed: \" . \$firstEmailError) } else={ :set inf (\$inf . \" email sent successfully\") }\
+    \n    :if (\$useFtp) do={\
+    \n        :if (!\$sftpOk) do={ :set inf (\$inf . \" SFTP failed: \" . \$firstSftpError) } else={ :set inf (\$inf . \" SFTP uploaded successfully\") }\
+    \n    }\
     \n}\
     \n\
     \n\$globalNoteMe value=\$inf\
@@ -4147,7 +4057,6 @@
     \n    \$globalTgMessage value=\$inf\
     \n    :error \$inf\
     \n}\
-    \n\
     \n"
 /system script add comment="Periodically renews password for some user accounts and sends a email" dont-require-permissions=yes name=doRandomGen owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
     \n:local scriptname \"doRandomGen\"\
@@ -4484,7 +4393,7 @@
     \n}\
     \n\
     \n"
-/system script add comment="Updates chosen scripts from Git/master (sheduler entry with the same name have to exist)" dont-require-permissions=yes name=doFreshTheScripts owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
+/system script add comment="Updates chosen scripts from Git/master (sheduler entry with the same name have to exist)" dont-require-permissions=yes name=doFreshTheScripts owner=automation policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
     \n:local scriptname \"doFreshTheScripts\"\
     \n:global globalScriptBeforeRun\
     \n\$globalScriptBeforeRun \$scriptname\
@@ -4504,7 +4413,7 @@
     \n\
     \n# whitelist: scripts absent on the device are skipped with a message\
     \n:local useUpdateList true\
-    \n:local updateList [:toarray \"doBackup,doEnvironmentSetup,doEnvironmentClearance,doRandomGen,doFreshTheScripts,doCertificatesIssuing,doSCEPClientCertificatesIssuing,doNetwatchHost,doNetwatchDNS,doDHCPLeaseTrack,doHotspotLoginTrack,doIPSECPunch,doStartupScript,doHeatFlag,doLEDoff,doLEDon,doCPUHighLoadReboot,doUpdatePoliciesRemotely,doUpdateExternalDNS,doCoolConsole,doFlushLogs,doCloudBackup,doDumpTheScripts,doKeepScriptsOwner,doFreshDNSAddressLists,doPushStatsToInfluxDB,doCreateTrafficAccountingQueues,doCheckPingRate,doStaleTSLConnectionsTrack,doCollectSpeedStats,doWestminister,doBumerSound,doSomeAlarm,doImperialMarch,flush_dns,doAdblock,doUpdateStaticDNSviaDHCP,doFastTrackActivation,doTranstaleMAC2IP\"]\
+    \n:local updateList [:toarray \"doBackup,doEnvironmentSetup,doEnvironmentClearance,doRandomGen,doFreshTheScripts,doCertificatesIssuing,doSCEPClientCertificatesIssuing,doNetwatchHost,doNetwatchDNS,doDHCPLeaseTrack,doHotspotLoginTrack,doIPSECPunch,doReportController,doStartupScript,doHeatFlag,doLEDoff,doLEDon,doCPUHighLoadReboot,doUpdatePoliciesRemotely,doUpdateExternalDNS,doFlushLogs,doCloudBackup,doDumpTheScripts,doKeepScriptsOwner,doFreshDNSAddressLists,doPushStatsToInfluxDB,doCreateTrafficAccountingQueues,doStaleTSLConnectionsTrack,doCollectSpeedStats,doWestminister,doBumerSound,doSomeAlarm,doImperialMarch,flush_dns,doAdblock,doUpdateStaticDNSviaDHCP,doFastTrackActivation,doTranstaleMAC2IP\"]\
     \n\
     \n:foreach scriptName in=\$updateList do={\
     \n    :if ([:len [/system script find name=\$scriptName]] = 0) do={\
@@ -5824,6 +5733,190 @@
     \n    }\
     \n}\
     \n"
+/system script add dont-require-permissions=yes name=doReportController owner=automation policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
+    \n:local scriptname \"doReportController\"\
+    \n:global globalScriptBeforeRun\
+    \n\$globalScriptBeforeRun \$scriptname\
+    \n\
+    \n:global globalReportRuntimeEnsure\
+    \n:if (!any \$globalReportRuntimeEnsure) do={ /system script run doEnvironmentSetup }\
+    \n\
+    \n:global globalReportRuntimeEnsure\
+    \n:global globalReportSignal\
+    \n:global globalReportRender\
+    \n:global globalReportControllerTick\
+    \n:global globalReportLastRenderTick\
+    \n:global globalReportIpsecState\
+    \n:global globalReportRouteState\
+    \n:global globalReportRouteValue\
+    \n:global globalReportPingState\
+    \n:global globalReportPingRtt\
+    \n:global globalReportDnsValues\
+    \n:global globalReportClockState\
+    \n:global globalReportStamp\
+    \n:global globalReportUptime\
+    \n:global globalReportVersion\
+    \n:global globalReportPackages\
+    \n:global globalReportDirtyIpsec\
+    \n:global globalReportDirtyPing\
+    \n:global globalReportDirtyRoute\
+    \n:global globalReportDirtyDns\
+    \n:global globalReportDirtyClock\
+    \n\
+    \n\$globalReportRuntimeEnsure\
+    \n:set globalReportControllerTick (\$globalReportControllerTick + 1)\
+    \n\
+    \n:local sourceError \"\"\
+    \n:local renderNeeded false\
+    \n:local sourceOk true\
+    \n:local checkedIpsec \$globalReportDirtyIpsec\
+    \n:local checkedPing \$globalReportDirtyPing\
+    \n:local checkedRoute \$globalReportDirtyRoute\
+    \n:local checkedDns \$globalReportDirtyDns\
+    \n:local checkedClock \$globalReportDirtyClock\
+    \n\
+    \n:onerror errorDescr in={\
+    \n    :local routeValue \"unreachable\"\
+    \n    :local routeState \"unreachable\"\
+    \n    /ip route {\
+    \n        :foreach routeId in=[find where dst-address=\"0.0.0.0/0\" and active and routing-table=main] do={\
+    \n            :set routeState \"reachable\"\
+    \n            :set routeValue [:tostr [get \$routeId gateway]]\
+    \n        }\
+    \n    }\
+    \n\
+    \n    :if (\$routeState != \$globalReportRouteState) do={\
+    \n        :set globalReportRouteState \$routeState\
+    \n        :set globalReportRouteValue \$routeValue\
+    \n        \$globalReportSignal \"route\"\
+    \n        :set renderNeeded true\
+    \n    } else={\
+    \n        :if (\$routeValue != \$globalReportRouteValue and \$routeState = \"reachable\") do={\
+    \n            :set globalReportRouteValue \$routeValue\
+    \n            :set renderNeeded true\
+    \n        }\
+    \n    }\
+    \n} do={\
+    \n    :set sourceError (\"route check failed: \" . \$errorDescr)\
+    \n}\
+    \n\
+    \n:onerror errorDescr in={\
+    \n    :local dnsValues [:toarray \"\"]\
+    \n    :foreach dnsId in=[/tool netwatch find where type=dns and host~\"sn.mynetname.net\"] do={\
+    \n        :local dnsName [:tostr [/tool netwatch get \$dnsId name]]\
+    \n        :local statsText [:execute script=(\"/tool netwatch print stats from=\" . \$dnsId . \" without-paging\") as-string]\
+    \n        :local ipMarker \"ip=\"\
+    \n        :local ipStart [:find \$statsText \$ipMarker]\
+    \n        :local dnsValue \"unreachable\"\
+    \n        :if ([:typeof \$ipStart] != \"nil\") do={\
+    \n            :set ipStart (\$ipStart + [:len \$ipMarker])\
+    \n            :local ipEnd [:find \$statsText \" \" \$ipStart]\
+    \n            :if ([:typeof \$ipEnd] = \"nil\") do={ :set ipEnd [:len \$statsText] }\
+    \n            :set dnsValue [:pick \$statsText \$ipStart \$ipEnd]\
+    \n        }\
+    \n        :set (\$dnsValues->\$dnsName) \$dnsValue\
+    \n    }\
+    \n\
+    \n    :if ([:tostr \$dnsValues] != [:tostr \$globalReportDnsValues]) do={\
+    \n        :set globalReportDnsValues \$dnsValues\
+    \n        \$globalReportSignal \"dns\"\
+    \n        :set renderNeeded true\
+    \n    }\
+    \n} do={\
+    \n    :set sourceError (\"DNS Netwatch check failed: \" . \$errorDescr)\
+    \n}\
+    \n\
+    \n:onerror errorDescr in={\
+    \n    :local clockState [/system ntp client get status]\
+    \n    :if (\$clockState != \$globalReportClockState) do={\
+    \n        :set globalReportClockState \$clockState\
+    \n        \$globalReportSignal \"clock\"\
+    \n        :set renderNeeded true\
+    \n    }\
+    \n} do={\
+    \n    :set sourceError (\"NTP check failed: \" . \$errorDescr)\
+    \n}\
+    \n\
+    \n:onerror errorDescr in={\
+    \n    :local netwatchIds [/tool netwatch find where comment=\"ya.ru\"]\
+    \n    :if ([:len \$netwatchIds] = 0) do={\
+    \n        :if (\$globalReportPingState != \"unavailable\" or \$globalReportPingRtt != \"unavailable\") do={\
+    \n            :set globalReportPingState \"unavailable\"\
+    \n            :set globalReportPingRtt \"unavailable\"\
+    \n            :set renderNeeded true\
+    \n            \$globalReportSignal \"ping\"\
+    \n        }\
+    \n    } else={\
+    \n        :local netwatchId [:pick \$netwatchIds 0]\
+    \n        :local statsText [:execute script=(\"/tool netwatch print stats from=\" . \$netwatchId . \" without-paging\") as-string]\
+    \n        :local readStat do={\
+    \n            :local marker (\$1 . \"=\")\
+    \n            :local valueStart [:find \$2 \$marker]\
+    \n            :if ([:typeof \$valueStart] = \"nil\") do={ :return \"\" }\
+    \n            :set valueStart (\$valueStart + [:len \$marker])\
+    \n            :local valueEnd [:len \$2]\
+    \n            :local separator [:find \$2 \" \" \$valueStart]\
+    \n            :if ([:typeof \$separator] != \"nil\") do={ :set valueEnd \$separator }\
+    \n            :set separator [:find \$2 \"\\r\" \$valueStart]\
+    \n            :if ([:typeof \$separator] != \"nil\" and \$separator < \$valueEnd) do={ :set valueEnd \$separator }\
+    \n            :set separator [:find \$2 \"\\n\" \$valueStart]\
+    \n            :if ([:typeof \$separator] != \"nil\" and \$separator < \$valueEnd) do={ :set valueEnd \$separator }\
+    \n            :return [:pick \$2 \$valueStart \$valueEnd]\
+    \n        }\
+    \n        :local pingState [\$readStat \"status\" \$statsText]\
+    \n        :local pingRtt [\$readStat \"rtt-avg\" \$statsText]\
+    \n        :if ([:len \$pingState] = 0) do={ :set pingState \"unknown\" }\
+    \n        :if ([:len \$pingRtt] = 0) do={ :set pingRtt \"unavailable\" }\
+    \n        :if (\$pingState != \$globalReportPingState) do={\
+    \n            :set globalReportPingState \$pingState\
+    \n            :set globalReportPingRtt \$pingRtt\
+    \n            :set renderNeeded true\
+    \n            \$globalReportSignal \"ping\"\
+    \n        } else={\
+    \n            :if (\$pingRtt != \$globalReportPingRtt) do={\
+    \n                :set globalReportPingRtt \$pingRtt\
+    \n            }\
+    \n        }\
+    \n    }\
+    \n} do={\
+    \n    :set sourceError (\"Netwatch stats check failed: \" . \$errorDescr)\
+    \n}\
+    \n\
+    \n:if (\$globalReportLastRenderTick = 0) do={ :set renderNeeded true }\
+    \n:if ((\$globalReportControllerTick - \$globalReportLastRenderTick) >= 30) do={ :set renderNeeded true }\
+    \n\
+    \n:if ([:len \$sourceError] > 0) do={ :set sourceOk false }\
+    \n\
+    \n:if (\$sourceOk and \$renderNeeded) do={\
+    \n    :set globalReportStamp \"INVALID CLOCK\"\
+    \n    :if (\$globalReportClockState = \"synchronized\") do={\
+    \n        :set globalReportStamp (\"\$[/system clock get date] \$[/system clock get time]\")\
+    \n    }\
+    \n    :set globalReportUptime [/system resource get uptime]\
+    \n\
+    \n    :local renderError [\$globalReportRender]\
+    \n    :if ([:len \$renderError] = 0) do={\
+    \n        :set globalReportLastRenderTick \$globalReportControllerTick\
+    \n        :if (\$checkedIpsec) do={ :set globalReportDirtyIpsec false }\
+    \n        :if (\$checkedPing) do={ :set globalReportDirtyPing false }\
+    \n        :if (\$checkedRoute) do={ :set globalReportDirtyRoute false }\
+    \n        :if (\$checkedDns) do={ :set globalReportDirtyDns false }\
+    \n        :if (\$checkedClock) do={ :set globalReportDirtyClock false }\
+    \n    } else={\
+    \n        :log error \$renderError\
+    \n    }\
+    \n} else={\
+    \n    :if (\$sourceOk) do={\
+    \n        :if (\$checkedIpsec) do={ :set globalReportDirtyIpsec false }\
+    \n        :if (\$checkedPing) do={ :set globalReportDirtyPing false }\
+    \n        :if (\$checkedRoute) do={ :set globalReportDirtyRoute false }\
+    \n        :if (\$checkedDns) do={ :set globalReportDirtyDns false }\
+    \n        :if (\$checkedClock) do={ :set globalReportDirtyClock false }\
+    \n    }\
+    \n}\
+    \n\
+    \n:if (!\$sourceOk) do={ :log error \$sourceError }\
+    \n"
 /system logging action set 0 memory-lines=3000
 /system logging action set 1 disk-file-name=journal
 /system logging action set 3 add-topics-string=yes remote=victoria.home remote-log-format=syslog
@@ -5956,11 +6049,12 @@
 /interface ethernet set [ find default-name=ether8 ] l2mtu=1514 loop-protect=on name="lan G"
 /interface ethernet set [ find default-name=sfp-sfpplus1 ] disabled=yes l2mtu=1514 name=optic
 /interface ethernet set [ find default-name=ether1 ] comment="Trivial WAN" l2mtu=1514 mac-address=20:CF:30:DE:7B:2A name="wan A" poe-out=off
-/interface veth add address="" container-mac-address=48:01:92:49:E4:C5 dhcp=yes gateway="" gateway6="" mac-address=48:01:92:49:E4:C4 name=byedpi-tunnel
-/interface veth add address=172.17.1.2/30 comment=awg-proxy container-mac-address=4E:34:FF:3C:87:2E dhcp=no gateway=172.17.1.1 gateway6="" mac-address=4E:34:FF:3C:87:2D name=veth-awg-proxy
-/interface veth add address="" container-mac-address=1C:07:AE:7C:99:BE dhcp=yes gateway="" gateway6="" mac-address=1C:07:AE:7C:99:BD name=veth-netronome
-/interface veth add address="" container-mac-address=44:D9:9B:83:FB:91 dhcp=yes gateway="" gateway6="" mac-address=44:D9:9B:83:FB:90 name=veth-victoria-logs
-/interface wireguard add comment=awg-to-chr listen-port=51822 mtu=1420 name=awg-to-chr
+/interface veth add address="" container-mac-address=48:01:92:49:E4:C4 dhcp=yes gateway="" gateway6="" mac-address=48:01:92:49:E4:C4 name=byedpi-tunnel
+/interface veth add address=172.17.1.2/30 comment=awg-proxy container-mac-address=4E:34:FF:3C:87:2D dhcp=no gateway=172.17.1.1 gateway6="" mac-address=4E:34:FF:3C:87:2D name=veth-awg-proxy
+/interface veth add address="" container-mac-address=1C:07:AE:7C:99:BD dhcp=yes gateway="" gateway6="" mac-address=1C:07:AE:7C:99:BD name=veth-netronome
+/interface veth add address="" container-mac-address=44:D9:9B:83:FB:90 dhcp=yes gateway="" gateway6="" mac-address=44:D9:9B:83:FB:90 name=veth-victoria-logs
+/interface wireguard add comment="030 edge overlay" listen-port=51820 mtu=1420 name=awg-edge
+/interface wireguard add comment=awg-to-chr disabled=yes listen-port=51822 mtu=1420 name=awg-to-chr
 /caps-man manager interface set [ find default=yes ] comment="Deny CapsMan on All"
 /caps-man manager interface add comment="Deny WAN CapsMan" disabled=no forbid=yes interface="wan A"
 /caps-man manager interface add comment="Do CapsMan on private" disabled=no interface=main-infrastructure-br
@@ -6043,14 +6137,16 @@
 /interface wifi datapath add bridge=main-infrastructure-br comment=private disabled=no interface-list=list-2ghz-caps-private name=via-CAP-itself-private traffic-processing=on-cap
 /interface wifi datapath add bridge=guest-infrastructure-br client-isolation=yes comment=guest disabled=no interface-list=list-2ghz-caps-guest name=via-CAP-itself-guest traffic-processing=on-cap
 /interface wireguard peers add allowed-address=0.0.0.0/0 comment=awg-proxy endpoint-address=172.17.1.2 endpoint-port=51820 interface=awg-to-chr name=chr persistent-keepalive=25s public-key="deD+I4wpdThgAnnzhcgUrSYZBUu/WKAbPRk/V9l5SjU="
+/interface wireguard peers add allowed-address=10.10.10.130/32,10.10.10.190/32,192.168.97.0/29 !client-listen-port comment="030 edge overlay" endpoint-address=e4.usetheforce.io endpoint-port=51820 interface=awg-edge name=edge persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
 /ip address add address=192.168.90.1/24 comment="local ip" interface=main-infrastructure-br network=192.168.90.0
 /ip address add address=192.168.98.1/24 comment="local guest" interface=guest-infrastructure-br network=192.168.98.0
 /ip address add address=10.255.255.3 comment="ospf router-id binding" interface=ospf-lo network=10.255.255.3
 /ip address add address=10.255.0.3 comment="ospf router-id binding for vpn routing table" interface=ospf-lo network=10.255.0.3
 /ip address add address=192.168.168.1/24 comment="netinstall static" interface=adm-netinstall-br network=192.168.168.0
 /ip address add address=172.17.1.1/30 comment="awg-proxy gateway" interface=veth-awg-proxy network=172.17.1.0
-/ip address add address=10.10.10.110 comment=awg-to-chr interface=awg-to-chr network=10.10.10.100
+/ip address add address=10.10.10.110/28 comment=awg-to-chr interface=awg-to-chr network=10.10.10.96
 /ip address add address=172.16.16.130/26 comment="docker network" interface=docker-infrastructure-br network=172.16.16.128
+/ip address add address=10.10.10.140/26 comment="030 edge overlay" interface=awg-edge network=10.10.10.128
 /ip arp add address=192.168.90.40 comment=NAS interface=main-infrastructure-br mac-address=00:11:32:2C:A7:85
 /ip arp add address=192.168.90.10 comment="capxl(wire)" interface=main-infrastructure-br mac-address=18:FD:74:94:FD:70
 /ip arp add address=192.168.90.70 comment="miniAlx (wire)" interface=main-infrastructure-br mac-address=10:DD:B1:9E:19:5E
@@ -6313,6 +6409,7 @@
 /ip ipsec policy group add name=outside-ipsec-encryption
 /ip route add comment=GLOBAL-BYE-DPI disabled=no distance=1 dst-address=0.0.0.0/0 gateway=172.16.16.140%docker-infrastructure-br routing-table=rmark-docker-redirect scope=30 target-scope=10
 /ip route add comment="awg default" dst-address=0.0.0.0/0 gateway=awg-to-chr routing-table=rmark-awg
+/ip route add comment="030 anna to CHR LAN via edge" dst-address=192.168.97.0/29 gateway=10.10.10.130
 /ip upnp set show-dummy-rule=no
 /ipv6 nd set [ find default=yes ] advertise-mac-address=no disabled=yes
 /ppp profile add address-list=alist-l2tp-active-clients change-tcp-mss=no comment=to-CHR interface-list=list-l2tp-tunnels local-address=10.0.0.3 name=l2tp-no-encrypt-site2site only-one=no remote-address=10.0.0.1 use-ipv6=no
@@ -6326,6 +6423,7 @@
 /ppp secret add comment="used by \$SECRET" name=BACKUP_PASSWORD profile=null service=async
 /ppp secret add comment="used by \$SECRET" name=BANDWIDTH_TEST_USER profile=null service=async
 /ppp secret add comment="used by \$SECRET" name=BANDWIDTH_TEST_PASSWORD profile=null service=async
+/ppp secret add comment="used by \$SECRET" name=SSH_KNOCK_SOURCE_IP profile=null service=async
 /queue simple add comment=dtq,50:DE:06:25:C2:FC,iPad name="iPadAlxPro@main-dhcp-server (50:DE:06:25:C2:FC)" queue=default/default target=192.168.90.130/32 total-queue=default
 /queue simple add comment=dtq,90:DD:5D:C8:46:AB,AlxATV name="AlxATV(wireless)@main-dhcp-server (90:DD:5D:C8:46:AB)" queue=default/default target=192.168.90.200/32 total-queue=default
 /queue simple add comment=dtq,B0:34:95:50:A1:6A, name="AudioATV (wireless)@main-dhcp-server (B0:34:95:50:A1:6A)" queue=default/default target=192.168.90.210/32 total-queue=default
@@ -6405,6 +6503,7 @@
 /queue tree add name=ZIP packet-mark=zip-mark parent="Total Bandwidth" queue=default
 /routing bgp connection add afi=ip as=65001 comment=ds connect=yes disabled=yes hold-time=3m input.filter=bgp_in instance=inject-into-vpn keepalive-time=1m listen=yes local.address=46.39.51.221 .role=ebgp multihop=yes name=antifilter-peer output.filter-chain=bgp-out-filter-reject-all .network=alist-antifilter-bgp .no-client-to-client-reflection=yes remote.address=51.75.66.20/32 .as=65444 .port=179 routing-table=rmark-vpn-redirect templates=antifilter-template
 /routing bgp connection add as=64555 connect=yes disabled=yes hold-time=4m instance=bgp-instance-1 keepalive-time=1m listen=yes local.role=ebgp multihop=yes name=antifilter remote.address=45.154.73.71/32 .as=65432 routing-table=main
+/routing ospf static-neighbor add address=10.10.10.130%awg-edge area=anna-main-backbone comment="030 OSPF edge"
 /routing rule add action=unreachable comment="LAN/GUEST isolation" disabled=no dst-address=192.168.98.0/24 !realm src-address=192.168.90.0/24
 /routing rule add action=unreachable comment="LAN/GUEST isolation" disabled=no dst-address=192.168.90.0/24 !realm src-address=192.168.98.0/24
 /snmp set contact=defm.kopcap@gmail.com enabled=yes location=RU trap-generators=interfaces trap-interfaces=main-infrastructure-br trap-version=2
@@ -6420,8 +6519,11 @@
 /tool netwatch add comment="capxl(wire) status check" disabled=no down-script=":global globalNetwatchHostName \"capxl\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=192.168.90.10 ignore-initial-down=yes ignore-initial-up=yes name="Capxl(wire)" startup-delay=20s test-script="" type=simple up-script=":global globalNetwatchHostName \"capxl\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
 /tool netwatch add comment="Alice2(wireless) status check" disabled=no down-script=":global globalNetwatchHostName \"alice2\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=192.168.90.196 ignore-initial-down=yes ignore-initial-up=yes name=Alice2 startup-delay=20s test-script="" type=simple up-script=":global globalNetwatchHostName \"alice2\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
 /tool netwatch add comment="Alice3(wireless) status check" disabled=no down-script=":global globalNetwatchHostName \"alice3\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=192.168.90.195 ignore-initial-down=yes ignore-initial-up=yes name=Alice3 startup-delay=20s test-script="" type=simple up-script=":global globalNetwatchHostName \"alice3\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
-/tool netwatch add comment="anna cloud DNS name check" disabled=no down-script="" host=hcy086pz6xz.sn.mynetname.net name=Anna test-script="" type=dns up-script=""
-/tool sniffer set file-limit=20000KiB file-name=akado-arp-15m.pcap filter-interface="wan A" filter-mac-protocol=arp filter-port=dns memory-limit=2000KiB only-headers=yes streaming-server=192.168.90.170
+/tool netwatch add comment=dns-probe disabled=no down-script="" host=hcy086pz6xz.sn.mynetname.net name=Anna test-script="" type=dns up-script=""
+/tool netwatch add comment=ya.ru disabled=no down-script=":global globalNetwatchHostName \\\"ya.ru\\\"; :global globalNetwatchHostState \\\"DOWN\\\"; :global globalNetwatchReportDomain \\\"ping\\\"; /system script run doNetwatchHost" host=77.88.55.242 ignore-initial-down=yes ignore-initial-up=yes interval=1m name=ya.ru packet-count=6 packet-interval=1s test-script="" timeout=1s type=icmp up-script=":global globalNetwatchHostName \\\"ya.ru\\\"; :global globalNetwatchHostState \\\"UP\\\"; :global globalNetwatchReportDomain \\\"ping\\\"; /system script run doNetwatchHost"
+/tool netwatch add comment=dns-probe host=accb195e0dffc6bb.sn.mynetname.net name=Chr type=dns
+/tool netwatch add comment=dns-probe host=673706ed7949.sn.mynetname.net name=Mik type=dns
+/tool sniffer set file-limit=20000KiB file-name=RAM/victoria-probe.pcap filter-interface=docker-infrastructure-br filter-ip-address=172.16.16.160/32 filter-ip-protocol=tcp filter-operator-between-entries=and filter-port=9428 memory-limit=256KiB only-headers=yes streaming-server=192.168.90.170
 /caps-man datapath add arp=proxy-arp bridge=guest-infrastructure-br client-to-client-forwarding=no name=2CapsMan-guest
 /caps-man datapath add arp=reply-only bridge=main-infrastructure-br client-to-client-forwarding=yes name=2CapsMan-private
 /caps-man configuration add channel=common-chnls-2Ghz country=russia datapath=2CapsMan-private datapath.interface-list=list-2ghz-caps-private distance=indoors guard-interval=long hw-protection-mode=rts-cts hw-retries=7 installation=indoor keepalive-frames=enabled max-sta-count=10 mode=ap multicast-helper=full name=zone-2Ghz-private rx-chains=0,1,2,3 security=private ssid="WiFi 2Ghz PRIVATE" tx-chains=0,1,2,3
@@ -6466,6 +6568,7 @@
 /routing ospf interface-template add area=backbone-vpn disabled=no interfaces=chr-tunnel type=ptp
 /routing ospf interface-template add area=anna-space-vpn disabled=no networks=192.168.90.0/24,192.168.98.0/24 passive
 /routing ospf interface-template add area=anna-space-main comment="empty announcement" disabled=no interfaces=ospf-lo passive
+/routing ospf interface-template add area=anna-main-backbone comment="030 OSPF native overlay" interfaces=awg-edge type=nbma
 /interface bridge port add bridge=main-infrastructure-br comment="To Capxl" interface="lan D" internal-path-cost=10 path-cost=10 trusted=yes
 /interface bridge port add bridge=main-infrastructure-br interface="lan A" internal-path-cost=10 path-cost=10 trusted=yes
 /interface bridge port add bridge=main-infrastructure-br interface="lan B" internal-path-cost=10 path-cost=10 trusted=yes

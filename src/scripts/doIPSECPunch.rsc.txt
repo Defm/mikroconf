@@ -6,6 +6,11 @@ $globalScriptBeforeRun $scriptname
 :global globalNoteMe
 :global globalTgMessage
 :global globalPeerRetryCount
+:global globalReportRuntimeEnsure
+:global globalReportSignal
+:global globalReportIpsecState
+:if (!any $globalReportRuntimeEnsure) do={ /system script run doEnvironmentSetup }
+$globalReportRuntimeEnsure
 :local itsOk true
 :local state ""
 
@@ -523,6 +528,13 @@ $globalNoteMe value=$state verbose=true
     :set errorMessage ($errorMessage . "; " . [:len $policiesOfflineAfter] . " policies offline after recovery")
 }
 
+:local reportIpsecState "okay"
+:if (!$itsOk) do={ :set reportIpsecState "issues found" }
+:if ($reportIpsecState != $globalReportIpsecState) do={
+    :set globalReportIpsecState $reportIpsecState
+    $globalReportSignal "ipsec"
+}
+
 :if (!$itsOk) do={
     :set state "IPSec/L2TP Monitor: FAILURES DETECTED - $errorMessage"
 }
@@ -542,4 +554,5 @@ $globalNoteMe value=$inf
     $globalTgMessage value=$inf
     :error $inf
 }
+
 

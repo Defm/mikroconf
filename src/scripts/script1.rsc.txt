@@ -1,0 +1,30 @@
+:local testUrl
+:local fwdName
+:local dohList
+
+# основной DoH
+:set testUrl [/ip dns get use-doh-server]
+:if ([:len $testUrl] > 0) do={
+    :onerror errMsg in={
+        /tool fetch url=$testUrl output=none check-certificate=no
+        :put ("MAIN  OK   " . $testUrl)
+    } do={
+        :put ("MAIN  FAIL " . $testUrl . " -> " . $errMsg)
+    }
+}
+
+# forwarders
+:foreach f in=[/ip dns forwarders find] do={
+    :set fwdName [/ip dns forwarders get $f name]
+    :set dohList [/ip dns forwarders get $f doh-servers]
+    :foreach u in=$dohList do={
+        :set testUrl $u
+        :onerror errMsg in={
+            /tool fetch url=$testUrl output=none check-certificate=no
+            :put ($fwdName . " OK   " . $testUrl)
+        } do={
+            :put ($fwdName . " FAIL " . $testUrl . " -> " . $errMsg)
+        }
+    }
+}
+

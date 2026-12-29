@@ -854,8 +854,9 @@
 
 # Example call
 # :local errorDef [$globalKnockKnock $scriptname]
-# :local errorDef [$globalKnockKnock $scriptname "1.2.3.4"]
-# calls globalApplyKnock on CHR with invocation-scoped parameters, then waits 15s
+# uses SSH_KNOCK_SOURCE_IP only for the remote temporary SSH allow-list;
+# SSH_SERVER remains the DNS target for RPC and SFTP and is routed normally
+# through the selected overlay after DNS resolution
 # returns "" on success, error text otherwise
 :global globalKnockKnock
 :if (!any $globalKnockKnock) do={
@@ -863,18 +864,24 @@
 
         :global globalNoteMe
         :global globalCallSSH
+        :global globalSecret
 
         :local comment [:tostr $1]
         :if ([:len $comment] = 0) do={
             :return "knockknock: empty comment"
         }
 
-        :local wanIp [/ip cloud get public-address]
-        :if ([:len $2] > 0) do={ :set wanIp $2 }
+        # A2: the SFTP/RPC target stays a DNS name in SSH_SERVER. The tunnel
+        # is selected by ordinary routing after DNS resolution; this value is
+        # only the source IP to open on the remote SSH allow-list.
+        :local knockIp "$[$globalSecret get SSH_KNOCK_SOURCE_IP]"
+        :if ([:typeof [:toip $knockIp]] != "ip") do={
+            :return "knockknock: SSH_KNOCK_SOURCE_IP is not an IP address"
+        }
 
-        :local asyncCmd ":global globalApplyKnock; \$globalApplyKnock ip=$wanIp comment=\"$comment\""
+        :local asyncCmd (":global globalApplyKnock; \$globalApplyKnock ip=" . [:tostr $knockIp] . " comment=" . [:tostr $comment])
 
-        :local state "Making SFTP backdoor for $wanIp via SSH"
+        :local state "Making SFTP backdoor for $knockIp via SSH_SERVER DNS endpoint"
         $globalNoteMe value=$state verbose=true
 
         :local errorDef [$globalCallSSH $asyncCmd]
@@ -886,11 +893,147 @@
         $globalNoteMe value=$state verbose=true
 
         # remote payload clears stage1/2/3; wait before opening the SFTP batch
-        :set state "Waiting backdoor for $wanIp for some seconds.."
+        # remote payload clears stage1/2/3; wait before opening the SFTP batch
+        :set state "Waiting backdoor for $knockIp for some seconds.."
         $globalNoteMe value=$state verbose=true
         :delay 15s
 
         :return ""
     }
 }
+
+# Example call
+# $globalReportRuntimeEnsure
+# initializes report state and report event signals once
+:global globalReportRuntimeEnsure
+:if (!any $globalReportRuntimeEnsure) do={
+    :global globalReportRuntimeEnsure do={
+
+        :global globalReportRuntimeInitialized
+        :global globalReportIpsecState
+        :global globalReportRouteState
+        :global globalReportRouteValue
+        :global globalReportPingState
+        :global globalReportPingRtt
+        :global globalReportDnsValues
+        :global globalReportClockState
+        :global globalReportStamp
+        :global globalReportUptime
+        :global globalReportVersion
+        :global globalReportPackages
+        :global globalReportDirtyIpsec
+        :global globalReportDirtyPing
+        :global globalReportDirtyRoute
+        :global globalReportDirtyDns
+        :global globalReportDirtyClock
+        :global globalReportControllerTick
+        :global globalReportLastRenderTick
+
+        :if (!any $globalReportRuntimeInitialized) do={
+            :set globalReportRuntimeInitialized true
+            :set globalReportIpsecState "unknown"
+            :set globalReportRouteState "unknown"
+            :set globalReportRouteValue "unknown"
+            :set globalReportPingState "unknown"
+            :set globalReportPingRtt "unavailable"
+            :set globalReportDnsValues [:toarray ""]
+            :set globalReportClockState "unknown"
+            :set globalReportStamp "INVALID CLOCK"
+            :set globalReportUptime "unknown"
+            :local rosVer [:tonum [:pick [/system resource get version] 0 1]]
+            :if ([:len [/system package find where name="system" and disabled=no]] > 0 and $rosVer = 6) do={
+                :set globalReportVersion [/system package get system version]
+            }
+            :if ([:len [/system package find where name="routeros" and disabled=no]] > 0 and $rosVer = 7) do={
+                :set globalReportVersion [/system package get routeros version]
+            }
+            :local packages ""
+            /system/package {
+                :foreach pkg in=[find (!disabled)] do={
+                    :local pkgName [get value-name=name $pkg]
+                    :set packages ($packages . " * " . $pkgName . "; ")
+                }
+            }
+            :set globalReportPackages $packages
+            :set globalReportDirtyIpsec false
+            :set globalReportDirtyPing false
+            :set globalReportDirtyRoute false
+            :set globalReportDirtyDns false
+            :set globalReportDirtyClock false
+            :set globalReportControllerTick 0
+            :set globalReportLastRenderTick 0
+        }
+    }
+}
+
+:global globalReportSignal
+:if (!any $globalReportSignal) do={
+    :global globalReportSignal do={
+
+        :global globalReportRuntimeEnsure
+        :global globalReportDirtyIpsec
+        :global globalReportDirtyPing
+        :global globalReportDirtyRoute
+        :global globalReportDirtyDns
+        :global globalReportDirtyClock
+
+        $globalReportRuntimeEnsure
+
+        :if ($1 = "ipsec") do={ :set globalReportDirtyIpsec true }
+        :if ($1 = "ping") do={ :set globalReportDirtyPing true }
+        :if ($1 = "route") do={ :set globalReportDirtyRoute true }
+        :if ($1 = "dns") do={ :set globalReportDirtyDns true }
+        :if ($1 = "clock") do={ :set globalReportDirtyClock true }
+
+        :if (($1 != "ipsec") and ($1 != "ping") and ($1 != "route") and ($1 != "dns") and ($1 != "clock")) do={
+            :log warning ("Unknown report domain: " . [:tostr $1])
+        }
+    }
+}
+
+:global globalReportRender
+:if (!any $globalReportRender) do={
+    :global globalReportRender do={
+
+        :global globalReportRuntimeEnsure
+        :global globalReportIpsecState
+        :global globalReportRouteState
+        :global globalReportPingState
+        :global globalReportPingRtt
+        :global globalReportDnsValues
+        :global globalReportClockState
+        :global globalReportStamp
+        :global globalReportUptime
+        :global globalReportVersion
+        :global globalReportPackages
+
+        $globalReportRuntimeEnsure
+
+        :local renderError ""
+        :onerror errorDescr in={
+            :local note ""
+            :local clockState [:tostr $globalReportClockState]
+            :local reportStamp [:tostr $globalReportStamp]
+            :local uptime [:tostr $globalReportUptime]
+
+            :set note ("Ipsec:           " . [:tostr $globalReportIpsecState] . "\n")
+            :set note ($note . "Route:           " . [:tostr $globalReportRouteState] . "\n")
+            :set note ($note . "Version:         " . [:tostr $globalReportVersion] . "\n")
+            :set note ($note . "Uptime:          " . $uptime . "\n\n")
+            :set note ($note . "Report refreshed: " . $reportStamp . "\n")
+            :set note ($note . "Ping:             " . [:tostr $globalReportPingRtt] . "\n")
+            :foreach dnsName,dnsValue in=$globalReportDnsValues do={
+                :set note ($note . [:tostr $dnsName] . ":              " . [:tostr $dnsValue] . "\n")
+            }
+            :set note ($note . "Clock:           " . $clockState . "\n")
+            :set note ($note . [:tostr $globalReportPackages])
+            /system note set note=$note
+        } do={
+            :set renderError ("report render failed: " . $errorDescr)
+        }
+
+        :return $renderError
+    }
+}
+
 
