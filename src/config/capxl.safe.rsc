@@ -1,4 +1,4 @@
-# 2026-12-21 21:13:05 by RouterOS 7.25.1
+# 2026-12-30 01:13:01 by RouterOS 7.25.1
 # software id = 59DY-JI10
 #
 # model = RBcAPGi-5acD2nD
@@ -14,6 +14,7 @@
 /ip dhcp-client option add code=60 name=classid value="'mikrotik-cap'"
 /ip dns static add address=192.168.90.1 name=victoria.home type=A
 /ip dns static add address=46.39.51.193 name=ftpserver.org type=A
+/ip dns static add address=10.10.10.190 comment="030 A2 backup overlay" name=backup-chr-overlay.usetheforce.io type=A
 /ip firewall address-list add address=109.252.162.10 list=external-ip
 /ip firewall address-list add address=46.39.51.193 list=alist-nat-external-ip
 /ip firewall service-port set tftp disabled=yes
@@ -42,7 +43,7 @@
 set [ find default-name=wlan1 ] antenna-gain=0 country=no_country_set frequency-mode=manual-txpower name="wlan 2Ghz" ssid=MikroTik station-roaming=enabled
 /interface wireless
 # managed by CAPsMAN
-# channel: 5180/20-Ce/ac/P(15dBm), SSID: WiFi 5Ghz PRIVATE, CAPsMAN forwarding
+# channel: 5220/20-Ce/ac/P(15dBm), SSID: WiFi 5Ghz PRIVATE, CAPsMAN forwarding
 set [ find default-name=wlan2 ] antenna-gain=0 country=no_country_set frequency-mode=manual-txpower name="wlan 5Ghz" ssid=MikroTik station-roaming=enabled
 /disk add comment=Ramdisk slot=RAM tmpfs-max-size=10000000 type=tmpfs
 /disk add disabled=yes slot=sshfs sshfs-address=185.13.148.14 sshfs-path=/REPO sshfs-port=2223 sshfs-user=automation type=sshfs
@@ -66,17 +67,19 @@ set [ find default=yes ] advertise-dns=yes
 /ppp secret add comment="used by \$SECRET" name=SSH_PORT profile=null service=async
 /ppp secret add comment="used by \$SECRET" name=SSH_USER profile=null service=async
 /ppp secret add comment="used by \$SECRET" name=SSH_SERVER profile=null service=async
+/ppp secret add comment="used by \$SECRET" name=SSH_KNOCK_SOURCE_IP profile=null service=async
 /routing bfd configuration add disabled=yes
 /snmp community set [ find default=yes ] authentication-protocol=SHA1 encryption-protocol=AES name=globus
 /snmp community add addresses=::/0 disabled=yes name=public
 /snmp set contact=defm.kopcap@gmail.com enabled=yes location=RU trap-generators=interfaces trap-interfaces=main-infrastructure-br trap-version=2
 /system clock set time-zone-autodetect=no time-zone-name=Europe/Moscow
 /system identity set name=capxl
+/system leds settings set all-leds-off=immediate
 /system note set note="Ipsec:         okay \
     \nRoute:     192.168.90.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        1w2d22:05:19  \
-    \nTime:        2026-12-21 21:13:04  \
+    \nUptime:        03:20:48  \
+    \nTime:        2026-12-30 01:03:05  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -1488,8 +1491,9 @@ set [ find default=yes ] advertise-dns=yes
     \n\
     \n# Example call\
     \n# :local errorDef [\$globalKnockKnock \$scriptname]\
-    \n# :local errorDef [\$globalKnockKnock \$scriptname \"1.2.3.4\"]\
-    \n# calls globalApplyKnock on CHR with invocation-scoped parameters, then waits 15s\
+    \n# uses SSH_KNOCK_SOURCE_IP only for the remote temporary SSH allow-list;\
+    \n# SSH_SERVER remains the DNS target for RPC and SFTP and is routed normally\
+    \n# through the selected overlay after DNS resolution\
     \n# returns \"\" on success, error text otherwise\
     \n:global globalKnockKnock\
     \n:if (!any \$globalKnockKnock) do={\
@@ -1497,18 +1501,24 @@ set [ find default=yes ] advertise-dns=yes
     \n\
     \n        :global globalNoteMe\
     \n        :global globalCallSSH\
+    \n        :global globalSecret\
     \n\
     \n        :local comment [:tostr \$1]\
     \n        :if ([:len \$comment] = 0) do={\
     \n            :return \"knockknock: empty comment\"\
     \n        }\
     \n\
-    \n        :local wanIp [/ip cloud get public-address]\
-    \n        :if ([:len \$2] > 0) do={ :set wanIp \$2 }\
+    \n        # A2: the SFTP/RPC target stays a DNS name in SSH_SERVER. The tunnel\
+    \n        # is selected by ordinary routing after DNS resolution; this value is\
+    \n        # only the source IP to open on the remote SSH allow-list.\
+    \n        :local knockIp \"\$[\$globalSecret get SSH_KNOCK_SOURCE_IP]\"\
+    \n        :if ([:typeof [:toip \$knockIp]] != \"ip\") do={\
+    \n            :return \"knockknock: SSH_KNOCK_SOURCE_IP is not an IP address\"\
+    \n        }\
     \n\
-    \n        :local asyncCmd \":global globalApplyKnock; \\\$globalApplyKnock ip=\$wanIp comment=\\\"\$comment\\\"\"\
+    \n        :local asyncCmd (\":global globalApplyKnock; \\\$globalApplyKnock ip=\" . [:tostr \$knockIp] . \" comment=\" . [:tostr \$comment])\
     \n\
-    \n        :local state \"Making SFTP backdoor for \$wanIp via SSH\"\
+    \n        :local state \"Making SFTP backdoor for \$knockIp via SSH_SERVER DNS endpoint\"\
     \n        \$globalNoteMe value=\$state verbose=true\
     \n\
     \n        :local errorDef [\$globalCallSSH \$asyncCmd]\
@@ -1520,11 +1530,145 @@ set [ find default=yes ] advertise-dns=yes
     \n        \$globalNoteMe value=\$state verbose=true\
     \n\
     \n        # remote payload clears stage1/2/3; wait before opening the SFTP batch\
-    \n        :set state \"Waiting backdoor for \$wanIp for some seconds..\"\
+    \n        :set state \"Waiting backdoor for \$knockIp for some seconds..\"\
     \n        \$globalNoteMe value=\$state verbose=true\
     \n        :delay 15s\
     \n\
     \n        :return \"\"\
+    \n    }\
+    \n}\
+    \n\
+    \n# Example call\
+    \n# \$globalReportRuntimeEnsure\
+    \n# initializes report state and report event signals once\
+    \n:global globalReportRuntimeEnsure\
+    \n:if (!any \$globalReportRuntimeEnsure) do={\
+    \n    :global globalReportRuntimeEnsure do={\
+    \n\
+    \n        :global globalReportRuntimeInitialized\
+    \n        :global globalReportIpsecState\
+    \n        :global globalReportRouteState\
+    \n        :global globalReportRouteValue\
+    \n        :global globalReportPingState\
+    \n        :global globalReportPingRtt\
+    \n        :global globalReportDnsValues\
+    \n        :global globalReportClockState\
+    \n        :global globalReportStamp\
+    \n        :global globalReportUptime\
+    \n        :global globalReportVersion\
+    \n        :global globalReportPackages\
+    \n        :global globalReportDirtyIpsec\
+    \n        :global globalReportDirtyPing\
+    \n        :global globalReportDirtyRoute\
+    \n        :global globalReportDirtyDns\
+    \n        :global globalReportDirtyClock\
+    \n        :global globalReportControllerTick\
+    \n        :global globalReportLastRenderTick\
+    \n\
+    \n        :if (!any \$globalReportRuntimeInitialized) do={\
+    \n            :set globalReportRuntimeInitialized true\
+    \n            :set globalReportIpsecState \"unknown\"\
+    \n            :set globalReportRouteState \"unknown\"\
+    \n            :set globalReportRouteValue \"unknown\"\
+    \n            :set globalReportPingState \"unknown\"\
+    \n            :set globalReportPingRtt \"unavailable\"\
+    \n            :set globalReportDnsValues [:toarray \"\"]\
+    \n            :set globalReportClockState \"unknown\"\
+    \n            :set globalReportStamp \"INVALID CLOCK\"\
+    \n            :set globalReportUptime \"unknown\"\
+    \n            :local rosVer [:tonum [:pick [/system resource get version] 0 1]]\
+    \n            :if ([:len [/system package find where name=\"system\" and disabled=no]] > 0 and \$rosVer = 6) do={\
+    \n                :set globalReportVersion [/system package get system version]\
+    \n            }\
+    \n            :if ([:len [/system package find where name=\"routeros\" and disabled=no]] > 0 and \$rosVer = 7) do={\
+    \n                :set globalReportVersion [/system package get routeros version]\
+    \n            }\
+    \n            :local packages \"\"\
+    \n            /system/package {\
+    \n                :foreach pkg in=[find (!disabled)] do={\
+    \n                    :local pkgName [get value-name=name \$pkg]\
+    \n                    :set packages (\$packages . \" * \" . \$pkgName . \"; \")\
+    \n                }\
+    \n            }\
+    \n            :set globalReportPackages \$packages\
+    \n            :set globalReportDirtyIpsec false\
+    \n            :set globalReportDirtyPing false\
+    \n            :set globalReportDirtyRoute false\
+    \n            :set globalReportDirtyDns false\
+    \n            :set globalReportDirtyClock false\
+    \n            :set globalReportControllerTick 0\
+    \n            :set globalReportLastRenderTick 0\
+    \n        }\
+    \n    }\
+    \n}\
+    \n\
+    \n:global globalReportSignal\
+    \n:if (!any \$globalReportSignal) do={\
+    \n    :global globalReportSignal do={\
+    \n\
+    \n        :global globalReportRuntimeEnsure\
+    \n        :global globalReportDirtyIpsec\
+    \n        :global globalReportDirtyPing\
+    \n        :global globalReportDirtyRoute\
+    \n        :global globalReportDirtyDns\
+    \n        :global globalReportDirtyClock\
+    \n\
+    \n        \$globalReportRuntimeEnsure\
+    \n\
+    \n        :if (\$1 = \"ipsec\") do={ :set globalReportDirtyIpsec true }\
+    \n        :if (\$1 = \"ping\") do={ :set globalReportDirtyPing true }\
+    \n        :if (\$1 = \"route\") do={ :set globalReportDirtyRoute true }\
+    \n        :if (\$1 = \"dns\") do={ :set globalReportDirtyDns true }\
+    \n        :if (\$1 = \"clock\") do={ :set globalReportDirtyClock true }\
+    \n\
+    \n        :if ((\$1 != \"ipsec\") and (\$1 != \"ping\") and (\$1 != \"route\") and (\$1 != \"dns\") and (\$1 != \"clock\")) do={\
+    \n            :log warning (\"Unknown report domain: \" . [:tostr \$1])\
+    \n        }\
+    \n    }\
+    \n}\
+    \n\
+    \n:global globalReportRender\
+    \n:if (!any \$globalReportRender) do={\
+    \n    :global globalReportRender do={\
+    \n\
+    \n        :global globalReportRuntimeEnsure\
+    \n        :global globalReportIpsecState\
+    \n        :global globalReportRouteState\
+    \n        :global globalReportPingState\
+    \n        :global globalReportPingRtt\
+    \n        :global globalReportDnsValues\
+    \n        :global globalReportClockState\
+    \n        :global globalReportStamp\
+    \n        :global globalReportUptime\
+    \n        :global globalReportVersion\
+    \n        :global globalReportPackages\
+    \n\
+    \n        \$globalReportRuntimeEnsure\
+    \n\
+    \n        :local renderError \"\"\
+    \n        :onerror errorDescr in={\
+    \n            :local note \"\"\
+    \n            :local clockState [:tostr \$globalReportClockState]\
+    \n            :local reportStamp [:tostr \$globalReportStamp]\
+    \n            :local uptime [:tostr \$globalReportUptime]\
+    \n\
+    \n            :set note (\"Ipsec:           \" . [:tostr \$globalReportIpsecState] . \"\\n\")\
+    \n            :set note (\$note . \"Route:           \" . [:tostr \$globalReportRouteState] . \"\\n\")\
+    \n            :set note (\$note . \"Version:         \" . [:tostr \$globalReportVersion] . \"\\n\")\
+    \n            :set note (\$note . \"Uptime:          \" . \$uptime . \"\\n\\n\")\
+    \n            :set note (\$note . \"Report refreshed: \" . \$reportStamp . \"\\n\")\
+    \n            :set note (\$note . \"Ping:             \" . [:tostr \$globalReportPingRtt] . \"\\n\")\
+    \n            :foreach dnsName,dnsValue in=\$globalReportDnsValues do={\
+    \n                :set note (\$note . [:tostr \$dnsName] . \":              \" . [:tostr \$dnsValue] . \"\\n\")\
+    \n            }\
+    \n            :set note (\$note . \"Clock:           \" . \$clockState . \"\\n\")\
+    \n            :set note (\$note . [:tostr \$globalReportPackages])\
+    \n            /system note set note=\$note\
+    \n        } do={\
+    \n            :set renderError (\"report render failed: \" . \$errorDescr)\
+    \n        }\
+    \n\
+    \n        :return \$renderError\
     \n    }\
     \n}\
     \n\
