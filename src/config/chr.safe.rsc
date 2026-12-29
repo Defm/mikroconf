@@ -1,4 +1,4 @@
-# 2026-12-29 13:49:01 by RouterOS 7.25.1
+# 2026-12-29 14:23:52 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -716,6 +716,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /routing ospf interface-template add area=backbone comment="ANNA routes" cost=200 disabled=no interfaces=tunnel-anna type=ptp
 /routing ospf interface-template add area=backbone comment="MIKROTIK routes" cost=300 disabled=yes interfaces=tunnel-mikrotik type=ptp
 /routing ospf interface-template add area=backbone comment="AWG client network for Anna" disabled=no networks=10.10.10.96/28 passive
+/routing ospf interface-template add area=backbone comment="030 OSPF native overlay" interfaces=awg-unified type=nbma
+/routing ospf static-neighbor add address=10.10.10.130%awg-unified area=backbone comment="030 OSPF edge"
 /snmp community set [ find default=yes ] addresses=192.168.97.0/29 authentication-protocol=SHA256 encryption-protocol=AES name=globus
 /snmp community add addresses=::/0 disabled=yes name=public
 /snmp set contact=defm.kopcap@gmail.com enabled=yes location=RU trap-generators=interfaces trap-interfaces=main-infrastructure-br trap-version=2
@@ -724,8 +726,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w1d02:09:36  \
-    \nTime:        2026-12-29 13:40:12  \
+    \nUptime:        7w1d02:49:36  \
+    \nTime:        2026-12-29 14:20:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
