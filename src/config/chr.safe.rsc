@@ -1,4 +1,4 @@
-# 2026-12-28 10:44:37 by RouterOS 7.25.1
+# 2026-12-29 12:19:59 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -122,10 +122,10 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip dns static add cname=MbpAlxm.home name=MbpAlxm type=CNAME
 /ip dns static add cname=victoria.home name=victoria type=CNAME
 /ip dns static add address=192.168.90.1 name=victoria.home type=A
-/ip dns static add address=185.13.148.14 name=ftpserver.org type=A
 /ip dns static add address=172.17.0.6 match-subdomain=yes name=glider.chr.home type=A
 /ip dns static add address=172.17.0.8 match-subdomain=yes name=3proxy.chr.home type=A
 /ip dns static add comment="Forward anna.home to Anna DNS" forward-to=via-anna match-subdomain=yes name=anna.home type=FWD
+/ip dns static add address=185.13.148.14 name=ftpserver.org type=A
 /ip firewall address-list add address=192.168.97.0/24 list=alist-fw-local-subnets
 /ip firewall address-list add address=192.168.97.0/24 list=alist-nat-local-subnets
 /ip firewall address-list add address=0.0.0.0/8 comment="RFC 1122 \"This host on this network\"" disabled=yes list=alist-fw-rfc-special
@@ -188,7 +188,6 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip firewall address-list add address=192.168.0.0/16 comment="GLIDER denied" list=glider-denied
 /ip firewall address-list add address=224.0.0.0/3 comment="GLIDER denied" list=glider-denied
 /ip firewall address-list add address=185.13.148.14 comment="GLIDER own public address" list=glider-denied
-/ip firewall address-list add address=185.13.148.14 list=alist-nat-external-ip
 /ip firewall address-list add address=10.255.255.1 comment="SSH - Self lo" list=alist-fw-ssh-allow
 /ip firewall address-list add address=193.187.110.160 list=alist-fw-ssh-ban
 /ip firewall address-list add address=hcy086pz6xz.sn.mynetname.net comment=Home-Anna list=alist-fw-ssh-allow
@@ -212,6 +211,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip firewall address-list add address=192.0.2.1 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage1
 /ip firewall address-list add address=192.0.2.1 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage2
 /ip firewall address-list add address=192.0.2.1 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage3
+/ip firewall address-list add address=185.13.148.14 list=alist-nat-external-ip
 /ip firewall service-port set ftp disabled=yes
 /ip firewall service-port set tftp disabled=yes
 /ip firewall service-port set h323 disabled=yes
@@ -332,6 +332,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /interface wireguard peers add allowed-address=10.10.10.110/32,192.168.90.0/24 comment=anna interface=awg-unified name=anna persistent-keepalive=25s public-key="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
 /interface wireguard peers add allowed-address=10.10.10.99/32 comment=iPhoneAlxr interface=awg-unified name=iPhoneAlxr persistent-keepalive=25s public-key="dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs="
 /interface wireguard peers add allowed-address=10.10.10.130/32 !client-listen-port comment="030 edge overlay" disabled=yes interface=awg-edge name=edge public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
+/interface wireguard peers add allowed-address=10.10.10.130/32 !client-listen-port comment="030 edge native transport" interface=awg-unified name=edge-native persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
 /ip address add address=192.168.97.1/29 comment="local IP" interface=main-infrastructure-br network=192.168.97.0
 /ip address add address=10.255.255.1 comment="router id" interface=ospf-lo network=10.255.255.1
 /ip address add address=172.17.0.1/28 comment="docker network" interface=docker-infrastructure-br network=172.17.0.0
@@ -681,6 +682,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip route add comment="awg anna lan" dst-address=192.168.90.0/24 gateway=awg-unified routing-table=rmark-awg-to-anna
 /ipv6 route add comment="IPv6 default via B&K gw (static neighbor)" dst-address=::/0 gateway=2a02:e00:ffec::1%wan pref-src=2a02:e00:ffec:282::1
 /ipv6 firewall filter add action=accept chain=input comment="Allow ICMPv6" protocol=icmpv6
+/ipv6 firewall filter add action=jump chain=input comment="030 edge native transport jump" dst-port=51821 jump-target=chain-awg-native-transport protocol=udp
 /ipv6 firewall filter add action=jump chain=input comment="Jump to RFC SSH Chain" dst-port=22,2223 jump-target=chain-ssh-staged-control protocol=tcp
 /ipv6 firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept SSH allow-list" src-address-list=alist-fw-ssh-allow
 /ipv6 firewall filter add action=drop chain=chain-ssh-staged-control comment="Drop SSH ban-list" src-address-list=alist-fw-ssh-ban
@@ -697,6 +699,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage2 address-list-timeout=40s chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage1
 /ipv6 firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage1 address-list-timeout=5s chain=chain-winbox-staged-control comment="Add Intial attempt to Winbox Stage 1" connection-state=new protocol=tcp src-address-list=!alist-fw-winbox-allow
 /ipv6 firewall filter add action=accept chain=chain-winbox-staged-control comment="Accept remaining Winbox"
+/ipv6 firewall filter add action=accept chain=chain-awg-native-transport comment="030 edge native transport" dst-port=51821 protocol=udp
+/ipv6 firewall filter add action=return chain=chain-awg-native-transport comment="030 edge native transport return"
 /routing bgp template set default disabled=no output.network=bgp-networks
 /routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never redistribute="" router-id=chr-10.255.255.1 routing-table=main version=2 vrf=main
 /routing ospf area add area-id=0.0.0.0 disabled=no instance=routes-inject-into-main name=backbone type=default
@@ -713,8 +717,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        6w6d23:09:36  \
-    \nTime:        2026-12-28 10:40:12  \
+    \nUptime:        7w1d00:39:36  \
+    \nTime:        2026-12-29 12:10:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
