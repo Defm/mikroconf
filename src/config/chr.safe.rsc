@@ -1,4 +1,4 @@
-# 2026-12-30 13:30:56 by RouterOS 7.25.1
+# 2026-12-30 14:38:28 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -278,9 +278,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /interface veth add address=192.168.97.4/29 container-mac-address=2E:DD:B8:89:61:B9 dhcp=no gateway=192.168.97.1 gateway6="" mac-address=2E:DD:B8:89:61:B8 name=veth-haproxy
 /interface veth add address=172.17.0.2/28 container-mac-address=26:8A:0C:A0:3E:3B dhcp=no gateway=172.17.0.1 gateway6="" mac-address=26:8A:0C:A0:3E:3A name=veth-telemt
 /interface veth add address=172.17.0.3/28 container-mac-address=30:A6:92:7E:80:32 dhcp=no gateway=172.17.0.1 gateway6="" mac-address=30:A6:92:7E:80:31 name=veth-telemt-webui
-/interface wireguard add comment="030 edge overlay" disabled=yes listen-port=51820 mtu=1420 name=awg-edge
-/interface wireguard add comment=awg-unified listen-port=51821 mtu=1420 name=awg-unified
-/interface wireguard add disabled=yes listen-port=65114 mtu=1420 name=wg-to-capax
+/interface wireguard add comment=Amnezia listen-port=51821 mtu=1420 name=wg-unified
 /container add check-certificate=no cmd=/etc/telemt/telemtfile.live comment="MTProto telegram proxy" dns=192.168.97.1 envlists=TELEMT_ENVS healthcheck-cmd=CMD,/app/telemt,healthcheck,/etc/telemt/telemtfile.live,--mode,liveness healthcheck-status="good, output: " hostname=telemt interface=veth-telemt layer-dir=/docker/layers logging=yes memory-high=256.0MiB mountlists=TELEMT_VOLUMES name=telemt remote-image=ghcr.io/telemt/telemt:3.5.17 root-dir=/docker/runs/telemt start-on-boot=yes user=0:0 workdir=/tmp
 /container add check-certificate=no cmd="--config /etc/telemt-panel/panel.live" comment="MTProto panel" dns=192.168.97.1 hostname=telemt-webui interface=veth-telemt-webui layer-dir=/docker/layers logging=yes memory-high=256.0MiB mountlists=TELEMT_WEBUI_VOLUMES name=telemt-webui remote-image=ghcr.io/amirotin/telemt_panel:1.0.0-rc.4 root-dir=/docker/runs/telemt-webui start-on-boot=yes
 /container add check-certificate=no cmd="caddy run --config /etc/caddy/caddyfile.live --adapter caddyfile" comment="Caddy web server and reverse proxy" dns=192.168.97.1 envlists=CADDY_ENVS,CHR_SNI_ENVS hostname=caddy interface=veth-caddy layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=CADDY_VOLUMES name=caddy remote-image=alexandzors/caddy:latest-l4 root-dir=/docker/runs/caddy start-on-boot=yes user=0:0 workdir=/srv
@@ -340,18 +338,12 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /interface list member add comment="FW: listen to Portknocking" interface=wan list=list-FW-portknocking
 /interface list member add comment="FW: allow router cerfices from LAN" interface=docker-infrastructure-br list=list-FW-allow-router-services-LAN
 /interface ovpn-server server add mac-address=FE:65:0F:57:76:B9 name=ovpn-server1
-/interface wireguard peers add allowed-address=172.30.30.0/24,10.0.0.5/32 client-allowed-address=::/0 !client-listen-port disabled=yes endpoint-port=12000 interface=wg-to-capax name=capax persistent-keepalive=10s public-key="rUDu2JBEFFtsgr3uZTGFBvWXTXolY2hYMUQo0/lTiBI="
-/interface wireguard peers add allowed-address=10.10.10.110/32 !client-listen-port comment=anna disabled=yes interface=awg-unified name=anna persistent-keepalive=25s public-key="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
-/interface wireguard peers add allowed-address=10.10.10.99/32 comment=iPhoneAlxr interface=awg-unified name=iPhoneAlxr persistent-keepalive=25s public-key="dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs="
-/interface wireguard peers add allowed-address=10.10.10.130/32 !client-listen-port comment="030 edge overlay" disabled=yes interface=awg-edge name=edge public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
-/interface wireguard peers add allowed-address=10.10.10.130/32,10.10.10.140/32,192.168.0.128/28,192.168.90.0/24 !client-listen-port comment="030 edge native transport" interface=awg-unified name=edge-native persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
+/interface wireguard peers add allowed-address=10.10.10.99/32 !client-listen-port interface=wg-unified name=iPhoneAlxr persistent-keepalive=25s public-key="dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs="
+/interface wireguard peers add allowed-address=10.10.10.130/32,10.10.10.140/32,192.168.0.128/28,192.168.90.0/24 !client-listen-port interface=wg-unified name=edge-native persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
 /ip address add address=192.168.97.1/29 comment="local IP" interface=main-infrastructure-br network=192.168.97.0
 /ip address add address=10.255.255.1 comment="router id" interface=ospf-lo network=10.255.255.1
 /ip address add address=172.17.0.1/28 comment="docker network" interface=docker-infrastructure-br network=172.17.0.0
-/ip address add address=10.0.0.1/28 comment=vpn interface=wg-to-capax network=10.0.0.0
-/ip address add address=10.10.10.100/28 comment=awg-unified interface=awg-unified network=10.10.10.96
-/ip address add address=10.10.10.190/26 comment="030 edge overlay" disabled=yes interface=awg-edge network=10.10.10.128
-/ip address add address=10.10.10.190/26 comment="030 edge overlay" interface=awg-unified network=10.10.10.128
+/ip address add address=10.10.10.190/26 comment="Native private WG" interface=wg-unified network=10.10.10.128
 /ip dhcp-server add add-arp=yes address-pool=pool-dhcp authoritative=after-2sec-delay interface=main-infrastructure-br lease-time=1d name=main-dhcp-server
 /ip dns set allow-remote-requests=yes cache-max-ttl=1d max-concurrent-queries=200 max-concurrent-tcp-sessions=30 query-server-timeout=3s
 /ip upnp set show-dummy-rule=no
@@ -378,7 +370,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /routing filter rule add chain=ospf-in comment="mark other OSPF" disabled=no rule="if ( protocol ospf) { set comment PENDING; }"
 /routing filter rule add chain=ospf-in comment="drop others PROTO" disabled=no rule="set comment UNKNOWN; reject;"
 /routing filter rule add chain=ospf-out-filter-reject-all comment="drop ANY outgoing" disabled=yes rule="set comment UNKNOWN; reject;"
-/routing id add comment="OSPF Common" disabled=no id=10.255.255.1 name=chr-10.255.255.1 select-dynamic-id=""
+/routing id add comment="OSPF-ID for main routing table" id=10.255.255.190 name=chr-main-10.255.255.190
 /routing table add comment="tunnel swing" fib name=rmark-vpn-redirect
 /routing table add comment="awg to anna lan" fib name=rmark-awg-to-anna
 /ip dhcp-client add add-default-route=no dhcp-options=clientid,hostname interface=wan name=wan
@@ -693,8 +685,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip route add check-gateway=ping comment=GLOBAL disabled=no distance=10 dst-address=0.0.0.0/0 gateway=185.13.148.1 routing-table=main scope=30 target-scope=10
 /ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=no distance=200 dst-address=192.168.90.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
 /ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=no distance=200 dst-address=192.168.98.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
-/ip route add comment="awg anna lan" dst-address=192.168.90.0/24 gateway=awg-unified routing-table=rmark-awg-to-anna
-/ip route add comment="030 CHR return to capxl via edge" distance=1 dst-address=192.168.90.0/24 gateway=10.10.10.130%awg-unified
+/ip route add comment="awg anna lan" dst-address=192.168.90.0/24 gateway=wg-unified routing-table=rmark-awg-to-anna
+/ip route add comment="030 CHR return to capxl via edge" distance=1 dst-address=192.168.90.0/24 gateway=10.10.10.130%wg-unified
 /ipv6 route add comment="IPv6 default via B&K gw (static neighbor)" dst-address=::/0 gateway=2a02:e00:ffec::1%wan pref-src=2a02:e00:ffec:282::1
 /ipv6 firewall filter add action=jump chain=input comment=chain-ssh-staged-control dst-port=22,2223 jump-target=chain-ssh-staged-control protocol=tcp
 /ipv6 firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept SSH allow-list" src-address-list=alist-fw-ssh-allow
@@ -721,15 +713,12 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ipv6 firewall filter add action=drop chain=input comment="Drop Other IPv6 Input"
 /ipv6 firewall filter add action=drop chain=forward comment="Drop Other IPv6 Forward"
 /routing bgp template set default disabled=no output.network=bgp-networks
-/routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never redistribute="" router-id=chr-10.255.255.1 routing-table=main version=2 vrf=main
+/routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never redistribute="" router-id=chr-main-10.255.255.190 routing-table=main version=2 vrf=main
 /routing ospf area add area-id=0.0.0.0 disabled=no instance=routes-inject-into-main name=backbone type=default
 /routing ospf area add area-id=0.0.0.1 default-cost=10 disabled=no instance=routes-inject-into-main name=chr-space-main no-summaries type=stub
 /routing ospf interface-template add area=chr-space-main auth-id=1 disabled=no interfaces=main-infrastructure-br networks=192.168.97.0/29 passive priority=100
-/routing ospf interface-template add area=backbone comment="ANNA routes" cost=200 disabled=no interfaces=tunnel-anna type=ptp
-/routing ospf interface-template add area=backbone comment="MIKROTIK routes" cost=300 disabled=yes interfaces=tunnel-mikrotik type=ptp
-/routing ospf interface-template add area=backbone comment="AWG client network for Anna" disabled=no networks=10.10.10.96/28 passive
-/routing ospf interface-template add area=backbone comment="030 OSPF native overlay" interfaces=awg-unified type=nbma
-/routing ospf static-neighbor add address=10.10.10.130%awg-unified area=backbone comment="030 OSPF edge"
+/routing ospf interface-template add area=backbone comment="030 OSPF native overlay" interfaces=wg-unified type=nbma
+/routing ospf static-neighbor add address=10.10.10.130%wg-unified area=backbone comment="030 OSPF edge"
 /snmp community set [ find default=yes ] addresses=192.168.97.0/29 authentication-protocol=SHA256 encryption-protocol=AES name=globus
 /snmp community add addresses=::/0 disabled=yes name=public
 /snmp set contact=defm.kopcap@gmail.com enabled=yes location=RU trap-generators=interfaces trap-interfaces=main-infrastructure-br trap-version=2
@@ -738,8 +727,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w2d01:59:36  \
-    \nTime:        2026-12-30 13:30:12  \
+    \nUptime:        7w2d02:59:36  \
+    \nTime:        2026-12-30 14:30:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -3573,5 +3562,5 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /interface bridge port add bridge=main-infrastructure-br interface=veth-haproxy trusted=yes
 /interface bridge port add bridge=docker-infrastructure-br comment="GLIDER shared bridge" interface=veth-glider
 /interface bridge port add bridge=docker-infrastructure-br comment="3proxy dedicated" interface=veth-3proxy trusted=yes
-/interface bridge port add bridge=docker-infrastructure-br comment=awg-proxy interface=veth-awg-proxy trusted=yes
+/ip address add address=10.10.10.190/26 comment="030 edge overlay" disabled=yes interface=*23 network=10.10.10.128
 /ip traffic-flow set cache-entries=64k interfaces=wan
