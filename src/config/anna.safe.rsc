@@ -1,4 +1,4 @@
-# 2026-12-30 08:03:58 by RouterOS 7.25.1
+# 2026-12-30 11:19:36 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -623,10 +623,10 @@
 /system note set note="Ipsec:           okay\
     \nRoute:           reachable\
     \nVersion:         7.25.1\
-    \nUptime:          09:55:41\
+    \nUptime:          13:25:41\
     \n\
-    \nReport refreshed: 2026-12-30 07:37:38\
-    \nPing:             4ms194us\
+    \nReport refreshed: 2026-12-30 11:07:38\
+    \nPing:             4ms363us\
     \nAnna:              46.39.51.193\
     \nChr:              185.13.148.14\
     \nMik:              178.65.91.156\
@@ -1876,71 +1876,6 @@
     \n:if (any \$globalNoteMe) do={ \$globalNoteMe value=\$inf }\
     \n:if (any \$globalTgMessage) do={ \$globalTgMessage value=\$inf }\
     \n\
-    \n"
-/system script add comment="Updates remote VPN server (CHR) IPSEC policies for this mikrotik client via SSH when external IP changed" dont-require-permissions=yes name=doSuperviseCHRviaSSH owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
-    \n:local scriptname \"doSuperviseCHRviaSSH\"\
-    \n:global globalScriptBeforeRun\
-    \n\$globalScriptBeforeRun \$scriptname\
-    \n\
-    \n:global globalNoteMe\
-    \n:global globalTgMessage\
-    \n:global globalCallSSH\
-    \n:local itsOk true\
-    \n:local state \"\"\
-    \n\
-    \n# every RPC step throws its error text, so itsOk is switched in one place\
-    \n:onerror errorDescr in={\
-    \n\
-    \n    :local policyComment [/ip dns static get value-name=text [find where type=TXT and name=\"special-remote-CHR-ipsec-policy-comment\"]]\
-    \n    :local asyncCmd \":global globalPolicyComment \$policyComment\"\
-    \n\
-    \n    :set state \"Calling --- \$asyncCmd\"\
-    \n    \$globalNoteMe value=\$state\
-    \n    :local errorDef [\$globalCallSSH \$asyncCmd]\
-    \n    :if ([:len \$errorDef] > 0) do={ :error \$errorDef }\
-    \n    :set state \"RPC: set remote preferred policy comment variable: (\$policyComment) - Ok\"\
-    \n    \$globalNoteMe value=\$state\
-    \n\
-    \n    :local wanIp [/ip cloud get public-address]\
-    \n    :set asyncCmd \":global globalRemoteIp \$wanIp/32\"\
-    \n\
-    \n    :set state \"Calling --- \$asyncCmd\"\
-    \n    \$globalNoteMe value=\$state\
-    \n    :set errorDef [\$globalCallSSH \$asyncCmd]\
-    \n    :if ([:len \$errorDef] > 0) do={ :error \$errorDef }\
-    \n    :set state \"RPC: set remote preferred policy IP variable: (\$wanIp) - Ok\"\
-    \n    \$globalNoteMe value=\$state\
-    \n\
-    \n    :set asyncCmd \"/system script run doUpdatePoliciesRemotely\"\
-    \n\
-    \n    :set state \"Calling --- \$asyncCmd\"\
-    \n    \$globalNoteMe value=\$state\
-    \n    :set errorDef [\$globalCallSSH \$asyncCmd]\
-    \n    :if ([:len \$errorDef] > 0) do={ :error \$errorDef }\
-    \n    :set state \"RPC: call remote script: doUpdatePoliciesRemotely - Ok\"\
-    \n    \$globalNoteMe value=\$state\
-    \n\
-    \n} do={\
-    \n    :set state \"Error When \$state: \$errorDescr\"\
-    \n    \$globalNoteMe value=\$state\
-    \n    :set itsOk false\
-    \n}\
-    \n\
-    \n:local inf \"\"\
-    \n:if (\$itsOk) do={\
-    \n    :set inf \"\E2\9C\93 SUCCESS \$scriptname on \$sysname: remote policies refreshed\"\
-    \n}\
-    \n\
-    \n:if (!\$itsOk) do={\
-    \n    :set inf \"\E2\9C\97 FAILED \$scriptname on \$sysname: \$state\"\
-    \n}\
-    \n\
-    \n\$globalNoteMe value=\$inf\
-    \n\
-    \n:if (!\$itsOk) do={\
-    \n    \$globalTgMessage value=\$inf\
-    \n    :error \$inf\
-    \n}\
     \n"
 /system script add dont-require-permissions=yes name=doTranstaleMAC2IP owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\r\
     \n:local scriptname \"doTranstaleMAC2IP\"\r\
