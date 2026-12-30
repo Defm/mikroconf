@@ -1,4 +1,4 @@
-# 2026-12-30 00:37:24 by RouterOS 7.25.1
+# 2026-12-30 08:03:58 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -620,14 +620,13 @@
 /snmp community add addresses=::/0 disabled=yes name=public
 /system clock set time-zone-name=Europe/Moscow
 /system identity set name=anna
-/system leds settings set all-leds-off=immediate
-/system note set note="Ipsec:           unknown\
+/system note set note="Ipsec:           okay\
     \nRoute:           reachable\
     \nVersion:         7.25.1\
-    \nUptime:          02:53:41\
+    \nUptime:          09:55:41\
     \n\
-    \nReport refreshed: 2026-12-30 00:35:38\
-    \nPing:             4ms469us\
+    \nReport refreshed: 2026-12-30 07:37:38\
+    \nPing:             4ms194us\
     \nAnna:              46.39.51.193\
     \nChr:              185.13.148.14\
     \nMik:              178.65.91.156\
@@ -5673,36 +5672,6 @@
     \n}\
     \n\r\
     \n"
-/system script add dont-require-permissions=yes name=script1 owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local testUrl\
-    \n:local fwdName\
-    \n:local dohList\
-    \n\
-    \n# \D0\BE\D1\81\D0\BD\D0\BE\D0\B2\D0\BD\D0\BE\D0\B9 DoH\
-    \n:set testUrl [/ip dns get use-doh-server]\
-    \n:if ([:len \$testUrl] > 0) do={\
-    \n    :onerror errMsg in={\
-    \n        /tool fetch url=\$testUrl output=none check-certificate=no\
-    \n        :put (\"MAIN  OK   \" . \$testUrl)\
-    \n    } do={\
-    \n        :put (\"MAIN  FAIL \" . \$testUrl . \" -> \" . \$errMsg)\
-    \n    }\
-    \n}\
-    \n\
-    \n# forwarders\
-    \n:foreach f in=[/ip dns forwarders find] do={\
-    \n    :set fwdName [/ip dns forwarders get \$f name]\
-    \n    :set dohList [/ip dns forwarders get \$f doh-servers]\
-    \n    :foreach u in=\$dohList do={\
-    \n        :set testUrl \$u\
-    \n        :onerror errMsg in={\
-    \n            /tool fetch url=\$testUrl output=none check-certificate=no\
-    \n            :put (\$fwdName . \" OK   \" . \$testUrl)\
-    \n        } do={\
-    \n            :put (\$fwdName . \" FAIL \" . \$testUrl . \" -> \" . \$errMsg)\
-    \n        }\
-    \n    }\
-    \n}\
-    \n"
 /system script add dont-require-permissions=yes name=doDoHCheckup owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local testUrl\
     \n:local fwdName\
     \n:local dohList\
@@ -6495,7 +6464,6 @@
 /queue simple add comment=dtq,44:D9:9B:83:FB:90,anna-veth-victoria-logs name="victoria(docker)@docker-dhcp-server (44:D9:9B:83:FB:90)" queue=default/default target=172.16.16.160/32 total-queue=default
 /queue simple add comment=dtq,48:01:92:49:E4:C4,anna-byedpi-tunnel name="byedpi(docker)@docker-dhcp-server (48:01:92:49:E4:C4)" queue=default/default target=172.16.16.140/32 total-queue=default
 /queue simple add comment=dtq,1C:07:AE:7C:99:BD,anna-veth-netronome name="netronome(docker)@docker-dhcp-server (1C:07:AE:7C:99:BD)" queue=default/default target=172.16.16.150/32 total-queue=default
-/queue simple add comment=dtq,4C:5F:70:97:DD:99,NWS-046 name="NWS-046@guest-dhcp-server (4C:5F:70:97:DD:99)" queue=default/default target=192.168.98.239/32 total-queue=default
 /queue tree add comment="FILE download control" name="Total Bandwidth" parent=global queue=default
 /queue tree add name=RAR packet-mark=rar-mark parent="Total Bandwidth" queue=default
 /queue tree add name=EXE packet-mark=exe-mark parent="Total Bandwidth" queue=default
