@@ -1,4 +1,4 @@
-# 2026-12-30 10:51:35 by RouterOS 7.25.1
+# 2026-12-30 12:59:53 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -233,7 +233,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip pool add name=pool-rw ranges=10.10.10.8/29
 /ip pool add comment="awg tunnel marker" name=awg-pool ranges=10.10.10.96/28
 /ip smb users set [ find default=yes ] disabled=yes
-/ip ssh set ciphers=aes-gcm,aes-ctr,aes-cbc,3des-cbc,null forwarding-enabled=remote host-key-type=rsa known-hosts-validation=no password-authentication=yes
+/ip ssh set ciphers=aes-gcm,aes-ctr forwarding-enabled=remote known-hosts-validation=no password-authentication=yes strong-crypto=yes
 /ip tftp add disabled=yes real-filename=NAS/ req-filename=.*
 /ip service set ftp disabled=yes
 /ip service set telnet disabled=yes
@@ -738,8 +738,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w1d23:19:36  \
-    \nTime:        2026-12-30 10:50:12  \
+    \nUptime:        7w2d01:19:36  \
+    \nTime:        2026-12-30 12:50:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
