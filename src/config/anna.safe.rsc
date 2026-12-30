@@ -1,4 +1,4 @@
-# 2026-12-30 11:19:36 by RouterOS 7.25.1
+# 2026-12-30 12:14:34 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -623,10 +623,10 @@
 /system note set note="Ipsec:           okay\
     \nRoute:           reachable\
     \nVersion:         7.25.1\
-    \nUptime:          13:25:41\
+    \nUptime:          14:25:41\
     \n\
-    \nReport refreshed: 2026-12-30 11:07:38\
-    \nPing:             4ms363us\
+    \nReport refreshed: 2026-12-30 12:07:38\
+    \nPing:             4ms192us\
     \nAnna:              46.39.51.193\
     \nChr:              185.13.148.14\
     \nMik:              178.65.91.156\
@@ -5606,36 +5606,6 @@
     \n    :error \$inf\
     \n}\
     \n\r\
-    \n"
-/system script add dont-require-permissions=yes name=doDoHCheckup owner=owner policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local testUrl\
-    \n:local fwdName\
-    \n:local dohList\
-    \n\
-    \n# \D0\BE\D1\81\D0\BD\D0\BE\D0\B2\D0\BD\D0\BE\D0\B9 DoH\
-    \n:set testUrl [/ip dns get use-doh-server]\
-    \n:if ([:len \$testUrl] > 0) do={\
-    \n    :onerror errMsg in={\
-    \n        /tool fetch url=\$testUrl output=none check-certificate=no\
-    \n        :put (\"MAIN  OK   \" . \$testUrl)\
-    \n    } do={\
-    \n        :put (\"MAIN  FAIL \" . \$testUrl . \" -> \" . \$errMsg)\
-    \n    }\
-    \n}\
-    \n\
-    \n# forwarders\
-    \n:foreach f in=[/ip dns forwarders find] do={\
-    \n    :set fwdName [/ip dns forwarders get \$f name]\
-    \n    :set dohList [/ip dns forwarders get \$f doh-servers]\
-    \n    :foreach u in=\$dohList do={\
-    \n        :set testUrl \$u\
-    \n        :onerror errMsg in={\
-    \n            /tool fetch url=\$testUrl output=none check-certificate=no\
-    \n            :put (\$fwdName . \" OK   \" . \$testUrl)\
-    \n        } do={\
-    \n            :put (\$fwdName . \" FAIL \" . \$testUrl . \" -> \" . \$errMsg)\
-    \n        }\
-    \n    }\
-    \n}\
     \n"
 /system script add dont-require-permissions=yes name=doReportController owner=automation policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source=":local sysname [/system identity get name]\
     \n:local scriptname \"doReportController\"\
