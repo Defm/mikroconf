@@ -1,4 +1,4 @@
-# 2026-12-30 15:26:08 by RouterOS 7.25.1
+# 2026-12-30 16:35:01 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -600,7 +600,7 @@
 /routing filter rule add chain=bgp_in comment="comment other BGP" disabled=no rule="if ( protocol bgp) { set comment PENDING; }"
 /routing filter rule add chain=bgp-out-filter-reject-all comment="drop ANY outgoing BGP" disabled=no rule="if ( protocol bgp) { set comment UNKNOWN; reject;}"
 /routing id add comment="OSPF Common for specific routing table" disabled=no id=10.255.255.3 name=anna-10.255.255.3 select-dynamic-id=""
-/routing id add comment="OSPF Common for main routing table" disabled=no id=10.255.0.3 name=anna-main-10.255.0.3 select-dynamic-id=""
+/routing id add comment="OSPF-ID for main routing table" id=10.255.255.140 name=anna-main-10.255.255.140
 /routing table add comment="tunnel swing" fib name=rmark-vpn-redirect
 /routing table add comment="dpi swing" disabled=no fib name=rmark-docker-redirect
 /routing table add comment="awg to chr" fib name=rmark-awg
@@ -609,13 +609,10 @@
 /routing bgp template set default as=65001 disabled=yes
 /routing bgp template add afi=ip as=65000 disabled=yes hold-time=4m input.filter=bgp_in keepalive-time=1m multihop=yes name=antifilter-template output.filter-chain=bgp-out-filter-reject-all .network=alist-antifilter-bgp .no-client-to-client-reflection=yes routing-table=rmark-vpn-redirect
 /routing ospf instance add comment="OSPF Common - inject into \"specific\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-vpn originate-default=never out-filter-chain=ospf-out-filter-reject-all redistribute="" router-id=anna-10.255.255.3 routing-table=main version=2 vrf=main
-/routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=yes in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never out-filter-chain=ospf-out-filter-reject-all router-id=anna-main-10.255.0.3 routing-table=main version=2 vrf=main
-/routing ospf instance add comment="030 OSPF native overlay" in-filter-chain=ospf-in name=anna-main originate-default=never out-filter-chain=ospf-out-filter-reject-all router-id=10.255.255.140 routing-table=main version=2 vrf=main
+/routing ospf instance add comment="OSPF Common - inject into \"main\" table" in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never out-filter-chain=ospf-out-filter-reject-all router-id=anna-main-10.255.255.140 routing-table=main version=2 vrf=main
 /routing ospf area add area-id=0.0.0.0 disabled=no instance=routes-inject-into-vpn name=backbone-vpn type=default
 /routing ospf area add area-id=0.0.0.3 default-cost=10 disabled=no instance=routes-inject-into-vpn name=anna-space-vpn no-summaries type=stub
-/routing ospf area add area-id=0.0.0.3 default-cost=10 disabled=no instance=routes-inject-into-main name=anna-space-main no-summaries type=stub
-/routing ospf area add area-id=0.0.0.0 disabled=no instance=routes-inject-into-main name=backbone-main type=default
-/routing ospf area add area-id=0.0.0.0 comment="030 OSPF native overlay" instance=anna-main name=anna-main-backbone type=default
+/routing ospf area add area-id=0.0.0.0 comment="030 OSPF native overlay" instance=routes-inject-into-main name=anna-main-backbone type=default
 /snmp community set [ find default=yes ] addresses=192.168.90.0/24 authentication-protocol=SHA256 encryption-protocol=AES name=globus
 /snmp community add addresses=::/0 disabled=yes name=public
 /system clock set time-zone-name=Europe/Moscow
@@ -623,10 +620,10 @@
 /system note set note="Ipsec:           okay\
     \nRoute:           reachable\
     \nVersion:         7.25.1\
-    \nUptime:          17:25:41\
+    \nUptime:          18:25:42\
     \n\
-    \nReport refreshed: 2026-12-30 15:07:38\
-    \nPing:             4ms186us\
+    \nReport refreshed: 2026-12-30 16:07:38\
+    \nPing:             4ms176us\
     \nAnna:              46.39.51.193\
     \nChr:              185.13.148.14\
     \nMik:              178.65.91.156\
@@ -5927,8 +5924,7 @@
 /interface veth add address=172.17.1.2/30 comment=awg-proxy container-mac-address=4E:34:FF:3C:87:2D dhcp=no gateway=172.17.1.1 gateway6="" mac-address=4E:34:FF:3C:87:2D name=veth-awg-proxy
 /interface veth add address="" container-mac-address=1C:07:AE:7C:99:BD dhcp=yes gateway="" gateway6="" mac-address=1C:07:AE:7C:99:BD name=veth-netronome
 /interface veth add address="" container-mac-address=44:D9:9B:83:FB:90 dhcp=yes gateway="" gateway6="" mac-address=44:D9:9B:83:FB:90 name=veth-victoria-logs
-/interface wireguard add comment="030 edge overlay" listen-port=51820 mtu=1420 name=awg-edge
-/interface wireguard add comment=awg-to-chr disabled=yes listen-port=51822 mtu=1420 name=awg-to-chr
+/interface wireguard add comment=Amnezia listen-port=51820 mtu=1420 name=wg-unified
 /caps-man manager interface set [ find default=yes ] comment="Deny CapsMan on All"
 /caps-man manager interface add comment="Deny WAN CapsMan" disabled=no forbid=yes interface="wan A"
 /caps-man manager interface add comment="Do CapsMan on private" disabled=no interface=main-infrastructure-br
@@ -6010,17 +6006,15 @@
 /interface wifi capsman set interfaces=list-capsman upgrade-policy=none
 /interface wifi datapath add bridge=main-infrastructure-br comment=private disabled=no interface-list=list-2ghz-caps-private name=via-CAP-itself-private traffic-processing=on-cap
 /interface wifi datapath add bridge=guest-infrastructure-br client-isolation=yes comment=guest disabled=no interface-list=list-2ghz-caps-guest name=via-CAP-itself-guest traffic-processing=on-cap
-/interface wireguard peers add allowed-address=0.0.0.0/0 comment=awg-proxy endpoint-address=172.17.1.2 endpoint-port=51820 interface=awg-to-chr name=chr persistent-keepalive=25s public-key="deD+I4wpdThgAnnzhcgUrSYZBUu/WKAbPRk/V9l5SjU="
-/interface wireguard peers add allowed-address=10.10.10.130/32,10.10.10.190/32,192.168.97.0/29 !client-listen-port comment="030 edge overlay" endpoint-address=e4.usetheforce.io endpoint-port=51820 interface=awg-edge name=edge persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
+/interface wireguard peers add allowed-address=10.10.10.130/32,10.10.10.190/32,192.168.97.0/29 !client-listen-port endpoint-address=e4.usetheforce.io endpoint-port=51820 interface=wg-unified name=edge persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
 /ip address add address=192.168.90.1/24 comment="local ip" interface=main-infrastructure-br network=192.168.90.0
 /ip address add address=192.168.98.1/24 comment="local guest" interface=guest-infrastructure-br network=192.168.98.0
 /ip address add address=10.255.255.3 comment="ospf router-id binding" interface=ospf-lo network=10.255.255.3
 /ip address add address=10.255.0.3 comment="ospf router-id binding for vpn routing table" interface=ospf-lo network=10.255.0.3
 /ip address add address=192.168.168.1/24 comment="netinstall static" interface=adm-netinstall-br network=192.168.168.0
 /ip address add address=172.17.1.1/30 comment="awg-proxy gateway" interface=veth-awg-proxy network=172.17.1.0
-/ip address add address=10.10.10.110/28 comment=awg-to-chr interface=awg-to-chr network=10.10.10.96
 /ip address add address=172.16.16.130/26 comment="docker network" interface=docker-infrastructure-br network=172.16.16.128
-/ip address add address=10.10.10.140/26 comment="030 edge overlay" interface=awg-edge network=10.10.10.128
+/ip address add address=10.10.10.140/26 comment="Native private WG" interface=wg-unified network=10.10.10.128
 /ip arp add address=192.168.90.40 comment=NAS interface=main-infrastructure-br mac-address=00:11:32:2C:A7:85
 /ip arp add address=192.168.90.10 comment="capxl(wire)" interface=main-infrastructure-br mac-address=18:FD:74:94:FD:70
 /ip arp add address=192.168.90.70 comment="miniAlx (wire)" interface=main-infrastructure-br mac-address=10:DD:B1:9E:19:5E
@@ -6282,7 +6276,7 @@
 /ip ipsec policy group add name=inside-ipsec-encryption
 /ip ipsec policy group add name=outside-ipsec-encryption
 /ip route add comment=GLOBAL-BYE-DPI disabled=no distance=1 dst-address=0.0.0.0/0 gateway=172.16.16.140%docker-infrastructure-br routing-table=rmark-docker-redirect scope=30 target-scope=10
-/ip route add comment="awg default" dst-address=0.0.0.0/0 gateway=awg-to-chr routing-table=rmark-awg
+/ip route add comment="awg default" dst-address=0.0.0.0/0 gateway="" routing-table=rmark-awg
 /ip route add comment="030 anna to CHR LAN via edge" dst-address=192.168.97.0/29 gateway=10.10.10.130
 /ip upnp set show-dummy-rule=no
 /ipv6 nd set [ find default=yes ] advertise-mac-address=no disabled=yes
@@ -6376,7 +6370,7 @@
 /queue tree add name=ZIP packet-mark=zip-mark parent="Total Bandwidth" queue=default
 /routing bgp connection add afi=ip as=65001 comment=ds connect=yes disabled=yes hold-time=3m input.filter=bgp_in instance=inject-into-vpn keepalive-time=1m listen=yes local.address=46.39.51.221 .role=ebgp multihop=yes name=antifilter-peer output.filter-chain=bgp-out-filter-reject-all .network=alist-antifilter-bgp .no-client-to-client-reflection=yes remote.address=51.75.66.20/32 .as=65444 .port=179 routing-table=rmark-vpn-redirect templates=antifilter-template
 /routing bgp connection add as=64555 connect=yes disabled=yes hold-time=4m instance=bgp-instance-1 keepalive-time=1m listen=yes local.role=ebgp multihop=yes name=antifilter remote.address=45.154.73.71/32 .as=65432 routing-table=main
-/routing ospf static-neighbor add address=10.10.10.130%awg-edge area=anna-main-backbone comment="030 OSPF edge"
+/routing ospf static-neighbor add address=10.10.10.130%wg-unified area=anna-main-backbone comment="030 OSPF edge"
 /routing rule add action=unreachable comment="LAN/GUEST isolation" disabled=no dst-address=192.168.98.0/24 !realm src-address=192.168.90.0/24
 /routing rule add action=unreachable comment="LAN/GUEST isolation" disabled=no dst-address=192.168.90.0/24 !realm src-address=192.168.98.0/24
 /snmp set contact=defm.kopcap@gmail.com enabled=yes location=RU trap-generators=interfaces trap-interfaces=main-infrastructure-br trap-version=2
@@ -6437,11 +6431,6 @@
 /ip ipsec identity add comment=to-CHR-traffic-only-encryption-PSK disabled=yes peer=CHR-internal policy-template-group=inside-ipsec-encryption remote-id=ignore
 /ip route add comment=GLOBAL-VPN disabled=no distance=1 dst-address=0.0.0.0/0 gateway=chr-tunnel pref-src=10.0.0.3 routing-table=rmark-vpn-redirect scope=20 target-scope=20
 /ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=no distance=200 dst-address=192.168.97.0/29 gateway=chr-tunnel routing-table=main scope=30 target-scope=10
-/routing ospf interface-template add area=backbone-main disabled=no interfaces=chr-tunnel type=ptp
-/routing ospf interface-template add area=backbone-vpn disabled=no interfaces=chr-tunnel type=ptp
-/routing ospf interface-template add area=anna-space-vpn disabled=no networks=192.168.90.0/24,192.168.98.0/24 passive
-/routing ospf interface-template add area=anna-space-main comment="empty announcement" disabled=no interfaces=ospf-lo passive
-/routing ospf interface-template add area=anna-main-backbone comment="030 OSPF native overlay" interfaces=awg-edge type=nbma
 /interface bridge port add bridge=main-infrastructure-br comment="To Capxl" interface="lan D" internal-path-cost=10 path-cost=10 trusted=yes
 /interface bridge port add bridge=main-infrastructure-br interface="lan A" internal-path-cost=10 path-cost=10 trusted=yes
 /interface bridge port add bridge=main-infrastructure-br interface="lan B" internal-path-cost=10 path-cost=10 trusted=yes
@@ -6453,3 +6442,8 @@
 /interface bridge port add bridge=docker-infrastructure-br interface=veth-victoria-logs trusted=yes
 /interface bridge port add bridge=docker-infrastructure-br interface=veth-netronome
 /ip traffic-flow set cache-entries=64k enabled=yes interfaces="wan A"
+/routing ospf interface-template add area=*4 disabled=no interfaces=chr-tunnel type=ptp
+/routing ospf interface-template add area=backbone-vpn disabled=no interfaces=chr-tunnel type=ptp
+/routing ospf interface-template add area=anna-space-vpn disabled=no networks=192.168.90.0/24,192.168.98.0/24 passive
+/routing ospf interface-template add area=*3 comment="empty announcement" disabled=no interfaces=ospf-lo passive
+/routing ospf interface-template add area=anna-main-backbone comment="OSPF Common - inject into \"main\" table" interfaces=wg-unified type=nbma
