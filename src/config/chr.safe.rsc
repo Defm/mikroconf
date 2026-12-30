@@ -1,4 +1,4 @@
-# 2026-12-29 14:23:52 by RouterOS 7.25.1
+# 2026-12-30 10:51:35 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -126,6 +126,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip dns static add address=172.17.0.8 match-subdomain=yes name=3proxy.chr.home type=A
 /ip dns static add comment="Forward anna.home to Anna DNS" forward-to=via-anna match-subdomain=yes name=anna.home type=FWD
 /ip dns static add address=185.13.148.14 name=ftpserver.org type=A
+/ip dns static add address=10.10.10.190 comment=030-A2-backup-overlay name=backup-chr-overlay.usetheforce.io type=A
 /ip firewall address-list add address=192.168.97.0/24 list=alist-fw-local-subnets
 /ip firewall address-list add address=192.168.97.0/24 list=alist-nat-local-subnets
 /ip firewall address-list add address=0.0.0.0/8 comment="RFC 1122 \"This host on this network\"" disabled=yes list=alist-fw-rfc-special
@@ -206,13 +207,19 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip firewall address-list add address=hcy086pz6xz.sn.mynetname.net comment=Home-Anna list=alist-fw-winbox-allow
 /ip firewall address-list add address=10.10.10.96/28 comment="Winbox - Self AWG" list=alist-fw-winbox-allow
 /ip firewall address-list add address=10.0.0.3 comment="Winbox - Self l2tp" list=alist-fw-winbox-allow
-/ip firewall address-list add address=5.189.223.116 comment="RU CHR v4" list=alist-fw-winbox-allow
+/ip firewall address-list add address=5.189.223.116 comment="RU CHR v4,e4.usetheforce.io" list=alist-fw-winbox-allow
 /ip firewall address-list add address=192.0.2.1 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-ban
 /ip firewall address-list add address=192.0.2.1 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage1
 /ip firewall address-list add address=192.0.2.1 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage2
 /ip firewall address-list add address=192.0.2.1 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage3
 /ip firewall address-list add address=185.13.148.14 list=alist-nat-external-ip
 /ip firewall address-list add address=e4.usetheforce.io comment="030 edge SSH e4" list=alist-fw-ssh-allow
+/ip firewall address-list add address=10.10.10.128/26 comment="030 overlay cross-allow" list=alist-fw-ssh-allow
+/ip firewall address-list add address=10.10.10.128/26 comment="030 overlay cross-allow" list=alist-fw-winbox-allow
+/ip firewall address-list add address=c4.usetheforce.io comment="030 CHR public endpoint" list=alist-fw-ssh-allow
+/ip firewall address-list add address=e4.usetheforce.io comment="030 edge public endpoint" list=alist-fw-winbox-allow
+/ip firewall address-list add address=c4.usetheforce.io comment="030 CHR public endpoint" list=alist-fw-winbox-allow
+/ip firewall address-list add address=192.168.90.0/24 comment=030-capxl-via-anna-edge list=alist-fw-ssh-allow
 /ip firewall service-port set ftp disabled=yes
 /ip firewall service-port set tftp disabled=yes
 /ip firewall service-port set h323 disabled=yes
@@ -237,20 +244,23 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip service set www port=8888
 /ip service set api port=56911
 /ipv6 firewall address-list add address=::1/128 comment="SSH - Loopback" list=alist-fw-ssh-allow
-/ipv6 firewall address-list add address=2a02:e00:ffec:282::1/128 comment="SSH - Self" list=alist-fw-ssh-allow
+/ipv6 firewall address-list add address=2a02:e00:ffec:282::1/128 comment="SSH - Self,c6.usetheforce.io" list=alist-fw-ssh-allow
 /ipv6 firewall address-list add address=2a11:27c0:105::981/128 comment="SSH - RU CHR v6,e6.usetheforce.io" list=alist-fw-ssh-allow
 /ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-ssh-ban
 /ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-ssh-stage1
 /ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-ssh-stage2
 /ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-ssh-stage3
 /ipv6 firewall address-list add address=::1/128 comment="Winbox - Loopback" list=alist-fw-winbox-allow
-/ipv6 firewall address-list add address=2a02:e00:ffec:282::1/128 comment="Winbox - Self" list=alist-fw-winbox-allow
-/ipv6 firewall address-list add address=2a11:27c0:105::981/128 comment="Winbox - RU CHR v6" list=alist-fw-winbox-allow
+/ipv6 firewall address-list add address=2a02:e00:ffec:282::1/128 comment="Winbox - Self,c6.usetheforce.io" list=alist-fw-winbox-allow
+/ipv6 firewall address-list add address=2a11:27c0:105::981/128 comment="Winbox - RU CHR v6,e6.usetheforce.io" list=alist-fw-winbox-allow
 /ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-ban
 /ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage1
 /ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage2
 /ipv6 firewall address-list add address=::1/128 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-stage3
 /ipv6 firewall address-list add address=e6.usetheforce.io comment="030 edge SSH e6" list=alist-fw-ssh-allow
+/ipv6 firewall address-list add address=c6.usetheforce.io comment="030 CHR public IPv6 endpoint" list=alist-fw-ssh-allow
+/ipv6 firewall address-list add address=e6.usetheforce.io comment="030 edge public IPv6 endpoint" list=alist-fw-winbox-allow
+/ipv6 firewall address-list add address=c6.usetheforce.io comment="030 CHR public IPv6 endpoint" list=alist-fw-winbox-allow
 /ppp profile add address-list=l2tp-active-clients dns-server=8.8.8.8,8.8.4.4 interface-list=list-l2tp-tunnels local-address=10.0.0.1 name=l2tp-no-encrypt-site2site only-one=no remote-address=pool-vpn use-ipv6=no
 /ppp profile add address-list=l2tp-active-clients dns-server=8.8.8.8,8.8.4.4 interface-list=list-l2tp-tunnels local-address=10.0.0.1 name=l2tp-no-encrypt-ios-rw only-one=no remote-address=pool-rw
 /ppp profile add bridge-learning=no change-tcp-mss=no comment="used by \$SECRET" local-address=0.0.0.0 name=null only-one=yes remote-address=0.0.0.0 session-timeout=1s use-compression=no use-encryption=no use-mpls=no use-upnp=no
@@ -331,10 +341,10 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /interface list member add comment="FW: allow router cerfices from LAN" interface=docker-infrastructure-br list=list-FW-allow-router-services-LAN
 /interface ovpn-server server add mac-address=FE:65:0F:57:76:B9 name=ovpn-server1
 /interface wireguard peers add allowed-address=172.30.30.0/24,10.0.0.5/32 client-allowed-address=::/0 !client-listen-port disabled=yes endpoint-port=12000 interface=wg-to-capax name=capax persistent-keepalive=10s public-key="rUDu2JBEFFtsgr3uZTGFBvWXTXolY2hYMUQo0/lTiBI="
-/interface wireguard peers add allowed-address=10.10.10.110/32,192.168.90.0/24 comment=anna interface=awg-unified name=anna persistent-keepalive=25s public-key="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
+/interface wireguard peers add allowed-address=10.10.10.110/32 !client-listen-port comment=anna disabled=yes interface=awg-unified name=anna persistent-keepalive=25s public-key="CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
 /interface wireguard peers add allowed-address=10.10.10.99/32 comment=iPhoneAlxr interface=awg-unified name=iPhoneAlxr persistent-keepalive=25s public-key="dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs="
 /interface wireguard peers add allowed-address=10.10.10.130/32 !client-listen-port comment="030 edge overlay" disabled=yes interface=awg-edge name=edge public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
-/interface wireguard peers add allowed-address=10.10.10.130/32,10.10.10.140/32,192.168.0.128/28 !client-listen-port comment="030 edge native transport" interface=awg-unified name=edge-native persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
+/interface wireguard peers add allowed-address=10.10.10.130/32,10.10.10.140/32,192.168.0.128/28,192.168.90.0/24 !client-listen-port comment="030 edge native transport" interface=awg-unified name=edge-native persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
 /ip address add address=192.168.97.1/29 comment="local IP" interface=main-infrastructure-br network=192.168.97.0
 /ip address add address=10.255.255.1 comment="router id" interface=ospf-lo network=10.255.255.1
 /ip address add address=172.17.0.1/28 comment="docker network" interface=docker-infrastructure-br network=172.17.0.0
@@ -361,6 +371,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ppp secret add comment="used by \$SECRET" name=SSH_PORT profile=null service=async
 /ppp secret add comment="used by \$SECRET" name=SSH_USER profile=null service=async
 /ppp secret add comment="used by \$SECRET" name=SSH_SERVER profile=null service=async
+/ppp secret add name=SSH_KNOCK_SOURCE_IP profile=null service=async
 /routing filter rule add chain=ospf-in comment="drop DEFAULT ROUTE" disabled=no rule="if ( protocol ospf && dst-len==0 ) { set comment DISCARDED-GLOBAL ; set pref-src 10.0.0.1 ; reject; }"
 /routing filter rule add chain=ospf-in comment="accept inter area routes" disabled=no rule="if ( protocol ospf && ospf-type inter ) { set comment OSPF-LOCAL-AREA ;  accept; }"
 /routing filter rule add chain=ospf-in comment="discard intra area routes" disabled=no rule="if ( protocol ospf && ospf-type intra) { set comment DISCARDED-INTRA-AREA ; reject; }"
@@ -683,6 +694,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=no distance=200 dst-address=192.168.90.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
 /ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=no distance=200 dst-address=192.168.98.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
 /ip route add comment="awg anna lan" dst-address=192.168.90.0/24 gateway=awg-unified routing-table=rmark-awg-to-anna
+/ip route add comment="030 CHR return to capxl via edge" distance=1 dst-address=192.168.90.0/24 gateway=10.10.10.130%awg-unified
 /ipv6 route add comment="IPv6 default via B&K gw (static neighbor)" dst-address=::/0 gateway=2a02:e00:ffec::1%wan pref-src=2a02:e00:ffec:282::1
 /ipv6 firewall filter add action=jump chain=input comment=chain-ssh-staged-control dst-port=22,2223 jump-target=chain-ssh-staged-control protocol=tcp
 /ipv6 firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept SSH allow-list" src-address-list=alist-fw-ssh-allow
@@ -726,8 +738,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w1d02:49:36  \
-    \nTime:        2026-12-29 14:20:12  \
+    \nUptime:        7w1d23:19:36  \
+    \nTime:        2026-12-30 10:50:12  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
