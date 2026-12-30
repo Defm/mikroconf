@@ -1,4 +1,4 @@
-# 2026-12-29 21:13:15 by RouterOS 7.25.3
+# 2026-12-30 16:36:46 by RouterOS 7.25.3
 # system id = 2mGoUxy6muF
 #
 # custom default configuration script installed
@@ -124,38 +124,38 @@
 /ppp profile add bridge-learning=no change-tcp-mss=no comment="used by \$SECRET" local-address=0.0.0.0 name=null only-one=yes remote-address=0.0.0.0 session-timeout=1s use-compression=no use-encryption=no use-mpls=no use-upnp=no
 /interface bridge add admin-mac=02:00:00:16:16:31 auto-mac=no name=docker-infrastructure-br port-cost-mode=short protocol-mode=none
 /interface bridge add arp=proxy-arp name=main-infrastructure-br port-cost-mode=short protocol-mode=none
-/interface ethernet set [ find default-name=ether1 ] disable-running-check=no
-/interface veth add address=172.17.1.2/30,2a11:27c0:105:100::2/64 comment=awg-proxy container-mac-address=4E:34:FF:3C:88:02 dhcp=no gateway=172.17.1.1 gateway6=2a11:27c0:105:100::1 mac-address=4E:34:FF:3C:88:01 name=veth-awg-proxy
-/interface veth add address=172.17.2.2/30 comment=awg-proxy-server container-mac-address=02:00:00:17:02:02 dhcp=no gateway=172.17.2.1 gateway6="" mac-address=02:00:00:17:02:02 name=veth-awg-proxy-server
+/interface ethernet set [ find default-name=ether1 ] disable-running-check=no name="wan A"
+/interface veth add address=172.17.2.2/30 comment=awg-proxy-v4 container-mac-address=02:00:00:17:02:02 dhcp=no gateway=172.17.2.1 gateway6="" mac-address=02:00:00:17:02:02 name=veth-awg-proxy-v4
+/interface veth add address=172.17.1.2/30,2a11:27c0:105:100::2/64 comment=awg-proxy-v6 container-mac-address=4E:34:FF:3C:88:02 dhcp=no gateway=172.17.1.1 gateway6=2a11:27c0:105:100::1 mac-address=4E:34:FF:3C:88:01 name=veth-awg-proxy-v6
 /interface veth add address="" comment="Prepared edge container VETH" container-mac-address=02:00:00:16:16:40 dhcp=yes gateway="" gateway6="" mac-address=02:00:00:16:16:40 name=veth-edge-container-150
 /interface veth add address="" comment="Prepared edge container VETH" container-mac-address=02:00:00:16:16:41 dhcp=yes gateway="" gateway6="" mac-address=02:00:00:16:16:41 name=veth-edge-container-160
 /interface veth add address="" comment="Prepared edge container VETH" container-mac-address=02:00:00:16:16:42 dhcp=yes gateway="" gateway6="" mac-address=02:00:00:16:16:42 name=veth-edge-container-170
 /interface veth add address="" comment="Prepared edge container VETH" container-mac-address=02:00:00:16:16:43 dhcp=yes gateway="" gateway6="" mac-address=02:00:00:16:16:43 name=veth-edge-container-180
-/interface wireguard add comment="Disabled client transport Y_chr over IPv6" disabled=yes listen-port=51820 mtu=1420 name=awg-proxy-v6
-/interface wireguard add comment="Disabled server transport Y_edge" listen-port=51820 mtu=1420 name=awg-unified-v4
-/container add comment="AmneziaWG proxy" dns=172.17.1.1 envlists=AWG_ENVS interface=veth-awg-proxy layer-dir="" logging=yes name=awg-obfsc-mode-n remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/awg-proxy start-on-boot=yes
-/container add comment="AmneziaWG server Y_edge" dns=172.17.2.1 envlists=AWG_SERVER_ENVS interface=veth-awg-proxy-server layer-dir="" logging=yes name=awg-obfsc-mode-s remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/awg-proxy-server start-on-boot=yes
+/interface wireguard add comment=Amnezia listen-port=51820 mtu=1420 name=wg-unified
+/container add comment="AmneziaWG proxy" dns=172.17.1.1 envlists=AWG_ENVS interface=veth-awg-proxy-v6 layer-dir="" logging=yes name=awg-obfsc-mode-n remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/awg-proxy start-on-boot=yes
+/container add comment="AmneziaWG server Y_edge" dns=172.17.2.1 envlists=AWG_SERVER_ENVS interface=veth-awg-proxy-v4 layer-dir="" logging=yes name=awg-obfsc-mode-s remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/awg-proxy-server start-on-boot=yes
 /disk add comment=Ramdisk slot=RAM tmpfs-max-size=100000000 type=tmpfs
 /interface list member add comment="LAN neighbors lookup" interface=main-infrastructure-br list=list-neighbors-lookup
-/interface list member add interface=ether1 list=list-untrusted
+/interface list member add interface="wan A" list=list-untrusted
 /interface list member add interface=main-infrastructure-br list=list-trusted
 /interface list member add interface=docker-infrastructure-br list=list-containers
+/interface list member add interface=docker-infrastructure-br list=list-neighbors-lookup
 /interface list member add comment=main interface=main-infrastructure-br list=list-router-input-services
 /interface list member add comment=docker interface=docker-infrastructure-br list=list-router-input-services
-/interface list member add interface=ether1 list=list-containers-outer
+/interface list member add interface="wan A" list=list-containers-outer
 /interface list member add interface=main-infrastructure-br list=list-containers-outer
 /interface list member add interface=docker-infrastructure-br list=list-containers-outer
-/interface list member add interface=ether1 list=list-drop-invalid-connections
-/interface wireguard peers add allowed-address=10.10.10.140/32,192.168.0.128/28 !client-listen-port comment="030 edge overlay" endpoint-address=e4.usetheforce.io endpoint-port=51820 interface=awg-unified-v4 name=anna persistent-keepalive=25s public-key="cAP2mt6Etii4e9fwyqzDq12UBaymo8xHkvnpsgcZnUM="
-/interface wireguard peers add allowed-address=10.10.10.150/32 !client-listen-port comment="030 edge overlay" interface=awg-unified-v4 name=iPhoneAlxr public-key="dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs="
-/interface wireguard peers add allowed-address=10.10.10.190/32,192.168.97.0/29 !client-listen-port comment="030 edge overlay" endpoint-address=c6.usetheforce.io endpoint-port=51821 interface=awg-unified-v4 name=chr persistent-keepalive=25s public-key="deD+I4wpdThgAnnzhcgUrSYZBUu/WKAbPRk/V9l5SjU="
-/ip address add address=5.189.223.116/24 interface=ether1 network=5.189.223.0
+/interface list member add interface="wan A" list=list-drop-invalid-connections
+/interface wireguard peers add allowed-address=10.10.10.140/32,192.168.0.128/28,192.168.90.0/24 !client-listen-port endpoint-address=e4.usetheforce.io endpoint-port=51820 interface=wg-unified name=anna persistent-keepalive=25s public-key="cAP2mt6Etii4e9fwyqzDq12UBaymo8xHkvnpsgcZnUM="
+/interface wireguard peers add allowed-address=10.10.10.150/32 !client-listen-port interface=wg-unified name=iPhoneAlxr public-key="dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs="
+/interface wireguard peers add allowed-address=10.10.10.190/32,192.168.97.0/29 !client-listen-port endpoint-address=c6.usetheforce.io endpoint-port=51821 interface=wg-unified name=chr persistent-keepalive=25s public-key="deD+I4wpdThgAnnzhcgUrSYZBUu/WKAbPRk/V9l5SjU="
+/ip address add address=5.189.223.116/24 interface="wan A" network=5.189.223.0
 /ip address add address=192.168.0.130/28 comment="edge LAN gateway" interface=main-infrastructure-br network=192.168.0.128
 /ip address add address=172.16.16.130/26 comment="edge container gateway" interface=docker-infrastructure-br network=172.16.16.128
-/ip address add address=10.10.10.130/26 comment="030 edge overlay" interface=awg-unified-v4 network=10.10.10.128
-/ip address add address=172.17.1.1/30 comment="030 awg backend gateway" interface=veth-awg-proxy network=172.17.1.0
-/ip address add address=172.17.2.1/30 comment="030 awg server gateway" interface=veth-awg-proxy-server network=172.17.2.0
-/ip dhcp-client add disabled=yes interface=ether1 name=client1
+/ip address add address=10.10.10.130/26 comment="Native private WG" interface=wg-unified network=10.10.10.128
+/ip address add address=172.17.1.1/30 comment="030 awg backend gateway" interface=veth-awg-proxy-v6 network=172.17.1.0
+/ip address add address=172.17.2.1/30 comment="030 awg server gateway" interface=veth-awg-proxy-v4 network=172.17.2.0
+/ip dhcp-client add disabled=yes interface="wan A" name=client1
 /ip dhcp-server add add-arp=yes address-pool=pool-edge-lan authoritative=after-2sec-delay interface=main-infrastructure-br lease-time=1d name=edge-lan-dhcp
 /ip dhcp-server add add-arp=yes address-pool=pool-edge-containers authoritative=after-2sec-delay interface=docker-infrastructure-br lease-time=1d name=edge-container-dhcp
 /ip dhcp-server lease add address=172.16.16.140 comment=awg-proxy mac-address=4E:34:FF:3C:88:01 server=edge-container-dhcp
@@ -226,7 +226,7 @@
 /ip firewall filter add action=accept chain=input comment="Accept Related or Established Connections" connection-state=established,related
 /ip firewall filter add action=accept chain=forward comment="Accept New Connections" connection-state=new
 /ip firewall filter add action=passthrough chain=forward comment=DUMMY8 src-address-list=alist-fw-empty-dummy
-/ip firewall filter add action=drop chain=forward comment="WAN static-routes intruders not DSTNATed drop" connection-nat-state=dstnat connection-state=new in-interface=ether1 log=yes log-prefix="#DROP UNKNOWN (FWD/no DSTN)"
+/ip firewall filter add action=drop chain=forward comment="WAN static-routes intruders not DSTNATed drop" connection-nat-state=dstnat connection-state=new in-interface="wan A" log=yes log-prefix="#DROP UNKNOWN (FWD/no DSTN)"
 /ip firewall filter add action=drop chain=forward comment="Drop all other LAN Traffic" log=yes log-prefix="#DROP UNKNOWN (FWD)"
 /ip firewall filter add action=jump chain=input comment=chain-awg-proxy-dns dst-port=53 jump-target=chain-awg-proxy-dns protocol=udp src-address-list=alist-awg-proxy
 /ip firewall filter add action=accept chain=chain-awg-proxy-dns comment=chain-awg-proxy-dns-accept dst-port=53 protocol=udp src-address-list=alist-awg-proxy
@@ -238,9 +238,10 @@
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge AWG Backend WAN" out-interface-list=list-untrusted src-address=172.17.1.0/30
 /ip route add gateway=5.189.223.1
 /ip route add comment="030 edge to CHR LAN" dst-address=192.168.97.0/29 gateway=10.10.10.190
+/ip route add comment="030 edge return to capxl via anna" distance=1 dst-address=192.168.90.0/24 gateway=10.10.10.140%wg-unified
 /ipv6 route add comment="IPv6 default via EdgeCenter gw" dst-address=::/0 gateway=2a11:27c0:105::1
-/ipv6 address add address=2a11:27c0:105::981/48 advertise=no comment="EdgeCenter IPv6 (subnet ::980/125)" interface=ether1
-/ipv6 address add address=2a11:27c0:105:100::1 advertise=no comment="030 obfsc client VETH" interface=veth-awg-proxy
+/ipv6 address add address=2a11:27c0:105::981/48 advertise=no comment="EdgeCenter IPv6 (subnet ::980/125)" interface="wan A"
+/ipv6 address add address=2a11:27c0:105:100::1 advertise=no comment="030 obfsc client VETH" interface=veth-awg-proxy-v6
 /ipv6 firewall filter add action=jump chain=input comment=chain-ssh-staged-control dst-port=22,2223 jump-target=chain-ssh-staged-control protocol=tcp
 /ipv6 firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept SSH allow-list" src-address-list=alist-fw-ssh-allow
 /ipv6 firewall filter add action=drop chain=chain-ssh-staged-control comment="Drop SSH ban-list" src-address-list=alist-fw-ssh-ban
@@ -275,11 +276,12 @@
 /ppp secret add comment="used by \$SECRET" name=BANDWIDTH_TEST_USER profile=null service=async
 /ppp secret add comment="used by \$SECRET" name=BANDWIDTH_TEST_PASSWORD profile=null service=async
 /ppp secret add comment="used by \$SECRET" name=SSH_KNOCK_SOURCE_IP profile=null service=async
-/routing ospf instance add comment="030 OSPF native overlay" in-filter-chain=ospf-in name=edge-main originate-default=never out-filter-chain=ospf-out-filter-reject-all router-id=10.255.255.130 routing-table=main version=2 vrf=main
-/routing ospf area add area-id=0.0.0.0 comment="030 OSPF native overlay" instance=edge-main name=edge-backbone type=default
-/routing ospf interface-template add area=edge-backbone comment="030 OSPF native overlay" disabled=no interfaces=awg-unified-v4 type=nbma
-/routing ospf static-neighbor add address=10.10.10.140%awg-unified-v4 area=edge-backbone comment="030 OSPF anna"
-/routing ospf static-neighbor add address=10.10.10.190%awg-unified-v4 area=edge-backbone comment="030 OSPF chr"
+/routing id add comment="OSPF-ID for main routing table" id=10.255.255.130 name=edge-main-10.255.255.130
+/routing ospf instance add comment="OSPF Common - inject into \"main\" table" in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never out-filter-chain=ospf-out-filter-reject-all router-id=edge-main-10.255.255.130 routing-table=main version=2 vrf=main
+/routing ospf area add area-id=0.0.0.0 comment="030 OSPF native overlay" instance=routes-inject-into-main name=edge-backbone type=default
+/routing ospf interface-template add area=edge-backbone comment="030 OSPF native overlay" disabled=no interfaces=wg-unified type=nbma
+/routing ospf static-neighbor add address=10.10.10.140%wg-unified area=edge-backbone comment="030 OSPF anna"
+/routing ospf static-neighbor add address=10.10.10.190%wg-unified area=edge-backbone comment="030 OSPF chr"
 /system clock set time-zone-name=Europe/Moscow
 /system identity set name=edge
 /system ntp client set enabled=yes
@@ -1567,5 +1569,3 @@
 /interface bridge port add bridge=docker-infrastructure-br comment="Prepared edge container VETH" interface=veth-edge-container-160
 /interface bridge port add bridge=docker-infrastructure-br comment="Prepared edge container VETH" interface=veth-edge-container-170
 /interface bridge port add bridge=docker-infrastructure-br comment="Prepared edge container VETH" interface=veth-edge-container-180
-/interface list member add interface=main-infrastructure-br list=*2000014
-/interface list member add interface=docker-infrastructure-br list=*2000014
