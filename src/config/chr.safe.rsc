@@ -1,4 +1,4 @@
-# 2026-12-30 16:12:22 by RouterOS 7.25.1
+# 2026-12-31 21:13:05 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -196,16 +196,12 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip firewall address-list add address=172.17.0.8 comment="3proxy veth" list=alist-fw-3proxy
 /ip firewall address-list add address=192.168.97.4 comment="haproxy veth for 3proxy" list=alist-fw-haproxy
 /ip firewall address-list add address=1.1.1.1 comment="3proxy dns" list=alist-fw-3proxy-dns
-/ip firewall address-list add address=10.10.10.96/28 comment="awg tunnel" list=alist-awg-clients
 /ip firewall address-list add address=192.168.90.0/24 comment="awg anna lan" list=alist-awg-anna-nets
 /ip firewall address-list add address=172.17.0.9 comment="awg-proxy veth" list=alist-awg-proxy
-/ip firewall address-list add address=10.10.10.96/28 comment="AWG clients DNS" list=alist-fw-dns-allow
-/ip firewall address-list add address=10.10.10.96/28 comment="SSH - Self AWG" list=alist-fw-ssh-allow
 /ip firewall address-list add address=10.0.0.3 comment="SSH - Self l2tp" list=alist-fw-ssh-allow
 /ip firewall address-list add address=5.189.223.116 comment="RU CHR v4,e4.usetheforce.io" list=alist-fw-ssh-allow
 /ip firewall address-list add address=10.255.255.1 comment="Winbox - Self lo" list=alist-fw-winbox-allow
 /ip firewall address-list add address=hcy086pz6xz.sn.mynetname.net comment=Home-Anna list=alist-fw-winbox-allow
-/ip firewall address-list add address=10.10.10.96/28 comment="Winbox - Self AWG" list=alist-fw-winbox-allow
 /ip firewall address-list add address=10.0.0.3 comment="Winbox - Self l2tp" list=alist-fw-winbox-allow
 /ip firewall address-list add address=5.189.223.116 comment="RU CHR v4,e4.usetheforce.io" list=alist-fw-winbox-allow
 /ip firewall address-list add address=192.0.2.1 comment="placeholder keep list" disabled=yes list=alist-fw-winbox-ban
@@ -338,7 +334,6 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /interface list member add comment="FW: listen to Portknocking" interface=wan list=list-FW-portknocking
 /interface list member add comment="FW: allow router cerfices from LAN" interface=docker-infrastructure-br list=list-FW-allow-router-services-LAN
 /interface ovpn-server server add mac-address=FE:65:0F:57:76:B9 name=ovpn-server1
-/interface wireguard peers add allowed-address=10.10.10.99/32 !client-listen-port interface=wg-unified name=iPhoneAlxr persistent-keepalive=25s public-key="dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs="
 /interface wireguard peers add allowed-address=10.10.10.130/32,10.10.10.140/32,192.168.0.128/28,192.168.90.0/24 !client-listen-port interface=wg-unified name=edge-native persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
 /ip address add address=192.168.97.1/29 comment="local IP" interface=main-infrastructure-br network=192.168.97.0
 /ip address add address=10.255.255.1 comment="router id" interface=ospf-lo network=10.255.255.1
@@ -684,10 +679,13 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip firewall nat add action=accept chain=srcnat comment=awg-anna-no-masq dst-address-list=alist-awg-anna-nets
 /ip firewall nat add action=masquerade chain=srcnat comment="all WAN allowed" dst-address-list=!alist-nat-preserve-wan-ip
 /ip route add check-gateway=ping comment=GLOBAL disabled=no distance=10 dst-address=0.0.0.0/0 gateway=185.13.148.1 routing-table=main scope=30 target-scope=10
-/ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=no distance=200 dst-address=192.168.90.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
-/ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=no distance=200 dst-address=192.168.98.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
+/ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=yes distance=200 dst-address=192.168.90.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
+/ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=yes distance=200 dst-address=192.168.98.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
 /ip route add comment="awg anna lan" dst-address=192.168.90.0/24 gateway=wg-unified routing-table=rmark-awg-to-anna
 /ip route add comment="030 CHR return to capxl via edge" distance=1 dst-address=192.168.90.0/24 gateway=10.10.10.130%wg-unified
+/ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole anna" distance=200 dst-address=192.168.90.0/24
+/ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole anna" disabled=yes distance=200 dst-address=192.168.98.0/24
+/ip route add comment="030 CHR guest LAN via edge" disabled=yes distance=1 dst-address=192.168.98.0/24 gateway=10.10.10.130
 /ipv6 route add comment="IPv6 default via B&K gw (static neighbor)" dst-address=::/0 gateway=2a02:e00:ffec::1%wan pref-src=2a02:e00:ffec:282::1
 /ipv6 firewall filter add action=jump chain=input comment=chain-ssh-staged-control dst-port=22,2223 jump-target=chain-ssh-staged-control protocol=tcp
 /ipv6 firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept SSH allow-list" src-address-list=alist-fw-ssh-allow
@@ -728,8 +726,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w2d04:39:36  \
-    \nTime:        2026-12-30 16:10:12  \
+    \nUptime:        7w3d09:39:36  \
+    \nTime:        2026-12-31 21:10:13  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
@@ -3563,5 +3561,4 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /interface bridge port add bridge=main-infrastructure-br interface=veth-haproxy trusted=yes
 /interface bridge port add bridge=docker-infrastructure-br comment="GLIDER shared bridge" interface=veth-glider
 /interface bridge port add bridge=docker-infrastructure-br comment="3proxy dedicated" interface=veth-3proxy trusted=yes
-/ip address add address=10.10.10.190/26 comment="030 edge overlay" disabled=yes interface=*23 network=10.10.10.128
 /ip traffic-flow set cache-entries=64k interfaces=wan
