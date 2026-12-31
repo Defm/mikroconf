@@ -1,4 +1,4 @@
-# 2026-12-30 16:35:01 by RouterOS 7.25.1
+# 2026-12-31 21:13:08 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -620,10 +620,10 @@
 /system note set note="Ipsec:           okay\
     \nRoute:           reachable\
     \nVersion:         7.25.1\
-    \nUptime:          18:25:42\
+    \nUptime:          1d23:25:41\
     \n\
-    \nReport refreshed: 2026-12-30 16:07:38\
-    \nPing:             4ms176us\
+    \nReport refreshed: 2026-12-31 21:07:38\
+    \nPing:             4ms234us\
     \nAnna:              46.39.51.193\
     \nChr:              185.13.148.14\
     \nMik:              178.65.91.156\
@@ -6006,7 +6006,7 @@
 /interface wifi capsman set interfaces=list-capsman upgrade-policy=none
 /interface wifi datapath add bridge=main-infrastructure-br comment=private disabled=no interface-list=list-2ghz-caps-private name=via-CAP-itself-private traffic-processing=on-cap
 /interface wifi datapath add bridge=guest-infrastructure-br client-isolation=yes comment=guest disabled=no interface-list=list-2ghz-caps-guest name=via-CAP-itself-guest traffic-processing=on-cap
-/interface wireguard peers add allowed-address=10.10.10.130/32,10.10.10.190/32,192.168.97.0/29 !client-listen-port endpoint-address=e4.usetheforce.io endpoint-port=51820 interface=wg-unified name=edge persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
+/interface wireguard peers add allowed-address=10.10.10.130/32,10.10.10.190/32,192.168.0.128/28,192.168.97.0/29 !client-listen-port endpoint-address=e4.usetheforce.io endpoint-port=51820 interface=wg-unified name=edge persistent-keepalive=25s public-key="R1U9fWbSUHifb9xk+UnB4Gj783oF/dxOe4nKa8/7Zws="
 /ip address add address=192.168.90.1/24 comment="local ip" interface=main-infrastructure-br network=192.168.90.0
 /ip address add address=192.168.98.1/24 comment="local guest" interface=guest-infrastructure-br network=192.168.98.0
 /ip address add address=10.255.255.3 comment="ospf router-id binding" interface=ospf-lo network=10.255.255.3
@@ -6278,6 +6278,8 @@
 /ip route add comment=GLOBAL-BYE-DPI disabled=no distance=1 dst-address=0.0.0.0/0 gateway=172.16.16.140%docker-infrastructure-br routing-table=rmark-docker-redirect scope=30 target-scope=10
 /ip route add comment="awg default" dst-address=0.0.0.0/0 gateway="" routing-table=rmark-awg
 /ip route add comment="030 anna to CHR LAN via edge" dst-address=192.168.97.0/29 gateway=10.10.10.130
+/ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole edge" distance=200 dst-address=192.168.0.128/28
+/ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole chr" distance=200 dst-address=192.168.97.0/29
 /ip upnp set show-dummy-rule=no
 /ipv6 nd set [ find default=yes ] advertise-mac-address=no disabled=yes
 /ppp profile add address-list=alist-l2tp-active-clients change-tcp-mss=no comment=to-CHR interface-list=list-l2tp-tunnels local-address=10.0.0.3 name=l2tp-no-encrypt-site2site only-one=no remote-address=10.0.0.1 use-ipv6=no
@@ -6363,6 +6365,8 @@
 /queue simple add comment=dtq,44:D9:9B:83:FB:90,anna-veth-victoria-logs name="victoria(docker)@docker-dhcp-server (44:D9:9B:83:FB:90)" queue=default/default target=172.16.16.160/32 total-queue=default
 /queue simple add comment=dtq,48:01:92:49:E4:C4,anna-byedpi-tunnel name="byedpi(docker)@docker-dhcp-server (48:01:92:49:E4:C4)" queue=default/default target=172.16.16.140/32 total-queue=default
 /queue simple add comment=dtq,1C:07:AE:7C:99:BD,anna-veth-netronome name="netronome(docker)@docker-dhcp-server (1C:07:AE:7C:99:BD)" queue=default/default target=172.16.16.150/32 total-queue=default
+/queue simple add comment=dtq,96:8B:B3:96:36:89,Alisa-Galaxy-A52 name="Alisa-Galaxy-A52@guest-dhcp-server (96:8B:B3:96:36:89)" queue=default/default target=192.168.98.239/32 total-queue=default
+/queue simple add comment=dtq,4C:5F:70:97:DD:99,NWS-046 name="NWS-046@guest-dhcp-server (4C:5F:70:97:DD:99)" queue=default/default target=192.168.98.238/32 total-queue=default
 /queue tree add comment="FILE download control" name="Total Bandwidth" parent=global queue=default
 /queue tree add name=RAR packet-mark=rar-mark parent="Total Bandwidth" queue=default
 /queue tree add name=EXE packet-mark=exe-mark parent="Total Bandwidth" queue=default
@@ -6423,14 +6427,14 @@
 /app set uptime-kuma container-command-lines=uptime-kuma:none:docker.io/louislam/uptime-kuma:1
 /app set victoria-metrics network=docker-infrastructure-br use-https=no
 /app settings set disk=usb-docker download-path=usb-docker/appstore/downloads lan-bridge=main-infrastructure-br media-path=usb-docker/appstore registry-mirrors=https://dh-mirror.gitverse.ru:https://hub.docker.com router-ip=192.168.90.1
-/interface l2tp-client add allow=mschap2 connect-to=185.13.148.14 disabled=no max-mru=1360 max-mtu=1360 name=chr-tunnel profile=l2tp-no-encrypt-site2site user=vpn-remote-anna
+/interface l2tp-client add allow=mschap2 connect-to=185.13.148.14 max-mru=1360 max-mtu=1360 name=chr-tunnel profile=l2tp-no-encrypt-site2site user=vpn-remote-anna
 /interface list member add comment="neighbors lookup" interface=chr-tunnel list=list-neighbors-lookup
 /interface list member add comment=OSPF interface=chr-tunnel list=list-ospf-bearing
 /interface list member add comment="L2TP router services" interface=chr-tunnel list=list-router-input-services
 /ip ipsec identity add auth-method=digital-signature certificate=C.anna.ipsec@CHR comment=to-CHR-outer-tunnel-encryption-RSA disabled=yes peer=CHR-external policy-template-group=outside-ipsec-encryption
 /ip ipsec identity add comment=to-CHR-traffic-only-encryption-PSK disabled=yes peer=CHR-internal policy-template-group=inside-ipsec-encryption remote-id=ignore
 /ip route add comment=GLOBAL-VPN disabled=no distance=1 dst-address=0.0.0.0/0 gateway=chr-tunnel pref-src=10.0.0.3 routing-table=rmark-vpn-redirect scope=20 target-scope=20
-/ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=no distance=200 dst-address=192.168.97.0/29 gateway=chr-tunnel routing-table=main scope=30 target-scope=10
+/ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=yes distance=200 dst-address=192.168.97.0/29 gateway=chr-tunnel routing-table=main scope=30 target-scope=10
 /interface bridge port add bridge=main-infrastructure-br comment="To Capxl" interface="lan D" internal-path-cost=10 path-cost=10 trusted=yes
 /interface bridge port add bridge=main-infrastructure-br interface="lan A" internal-path-cost=10 path-cost=10 trusted=yes
 /interface bridge port add bridge=main-infrastructure-br interface="lan B" internal-path-cost=10 path-cost=10 trusted=yes
