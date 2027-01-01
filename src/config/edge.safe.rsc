@@ -1,49 +1,57 @@
-# 2027-01-02 01:05:07 by RouterOS 7.25.3
+# 2027-01-02 01:18:00 by RouterOS 7.25.3
 # system id = 2mGoUxy6muF
 #
 # custom default configuration script installed
 # see /system/default-configuration/custom-script/print
 #
 /container envs add key=AWG_CLIENT_PUB list=AWG_ENVS value="jluf42sQE6TZDVsC/r1ukz7rBzccbUEoiBUGS97rK0k="
-/container envs add key=AWG_H1 list=AWG_ENVS value=3217291027-3217291088
-/container envs add key=AWG_H2 list=AWG_ENVS value=2047988132-2047988169
-/container envs add key=AWG_H3 list=AWG_ENVS value=1815312383-1815312430
-/container envs add key=AWG_H4 list=AWG_ENVS value=4005584512-4005584569
+/container envs add key=AWG_H1 list=AWG_ENVS value=458038513
+/container envs add key=AWG_H2 list=AWG_ENVS value=1492019071
+/container envs add key=AWG_H3 list=AWG_ENVS value=952202009
+/container envs add key=AWG_H4 list=AWG_ENVS value=582917010
 /container envs add key=AWG_HEADER_PROTECTION_KEY list=AWG_ENVS value="6G8R7645ZbKNjKWq/MjNZrKFg2xMD+GpCfRp5f7jcs8="
-/container envs add key=AWG_I1 list=AWG_ENVS value="<b 0x0200daa1><r 13>"
-/container envs add key=AWG_I2 list=AWG_ENVS value="<b 0x2c00a21b65><r 12>"
-/container envs add key=AWG_JC list=AWG_ENVS value=5
-/container envs add key=AWG_JMAX list=AWG_ENVS value=597
-/container envs add key=AWG_JMIN list=AWG_ENVS value=249
+/container envs add key=AWG_I1 list=AWG_ENVS value="<b 0xc10000000108ef72d8c85b6363fd00>"
+/container envs add key=AWG_I2 list=AWG_ENVS value="<b 0xc20000000108ef72d8c85b6363fd00>"
+/container envs add key=AWG_I3 list=AWG_ENVS value="<b 0xc30000000108ef72d8c85b6363fd00>"
+/container envs add key=AWG_I4 list=AWG_ENVS value="<b 0x43ef72d8c85b6363fd>"
+/container envs add key=AWG_I5 list=AWG_ENVS value="<b 0x43ef72d8c85b6363fd>"
+/container envs add key=AWG_JC list=AWG_ENVS value=7
+/container envs add key=AWG_JMAX list=AWG_ENVS value=80
+/container envs add key=AWG_JMIN list=AWG_ENVS value=8
 /container envs add key=AWG_LISTEN list=AWG_ENVS value=:51820
 /container envs add key=AWG_LOG_LEVEL list=AWG_ENVS value=info
 /container envs add key=AWG_MODE list=AWG_ENVS value=normal
+/container envs add key=AWG_MTU list=AWG_ENVS value=1280
 /container envs add key=AWG_REMOTE list=AWG_ENVS value=c6.usetheforce.io:51821
-/container envs add key=AWG_S1 list=AWG_ENVS value=67
-/container envs add key=AWG_S2 list=AWG_ENVS value=73
-/container envs add key=AWG_S3 list=AWG_ENVS value=81
-/container envs add key=AWG_S4 list=AWG_ENVS value=16
+/container envs add key=AWG_S1 list=AWG_ENVS value=89
+/container envs add key=AWG_S2 list=AWG_ENVS value=100
+/container envs add key=AWG_S3 list=AWG_ENVS value=99
+/container envs add key=AWG_S4 list=AWG_ENVS value=1
 /container envs add key=AWG_SERVER_PUB list=AWG_ENVS value="deD+I4wpdThgAnnzhcgUrSYZBUu/WKAbPRk/V9l5SjU="
 /container envs add key=AWG_CLIENT_PUBS list=AWG_SERVER_ENVS value="cAP2mt6Etii4e9fwyqzDq12UBaymo8xHkvnpsgcZnUM=,dWPLWdNQmGtxU1FC+FcA/f2enojhvqqDmE/YaU5p/Gs=,CdtTVe+3+ztxK0ZU8db7Tdros2j74WYM+kE5RKKsjBk="
 /container envs add key=AWG_DNS list=AWG_SERVER_ENVS value=172.17.2.1
-/container envs add key=AWG_H1 list=AWG_SERVER_ENVS value=3217291027-3217291088
-/container envs add key=AWG_H2 list=AWG_SERVER_ENVS value=2047988132-2047988169
-/container envs add key=AWG_H3 list=AWG_SERVER_ENVS value=1815312383-1815312430
-/container envs add key=AWG_H4 list=AWG_SERVER_ENVS value=4005584512-4005584569
+/container envs add key=AWG_H1 list=AWG_SERVER_ENVS value=458038513
+/container envs add key=AWG_H2 list=AWG_SERVER_ENVS value=1492019071
+/container envs add key=AWG_H3 list=AWG_SERVER_ENVS value=952202009
+/container envs add key=AWG_H4 list=AWG_SERVER_ENVS value=582917010
 /container envs add key=AWG_HEADER_PROTECTION_KEY list=AWG_SERVER_ENVS value="6G8R7645ZbKNjKWq/MjNZrKFg2xMD+GpCfRp5f7jcs8="
-/container envs add key=AWG_I1 list=AWG_SERVER_ENVS value="<b 0x0200daa1><r 13>"
-/container envs add key=AWG_I2 list=AWG_SERVER_ENVS value="<b 0x2c00a21b65><r 12>"
-/container envs add key=AWG_JC list=AWG_SERVER_ENVS value=5
-/container envs add key=AWG_JMAX list=AWG_SERVER_ENVS value=597
-/container envs add key=AWG_JMIN list=AWG_SERVER_ENVS value=249
+/container envs add key=AWG_I1 list=AWG_SERVER_ENVS value="<b 0xc10000000108ef72d8c85b6363fd00>"
+/container envs add key=AWG_I2 list=AWG_SERVER_ENVS value="<b 0xc20000000108ef72d8c85b6363fd00>"
+/container envs add key=AWG_I3 list=AWG_SERVER_ENVS value="<b 0xc30000000108ef72d8c85b6363fd00>"
+/container envs add key=AWG_I4 list=AWG_SERVER_ENVS value="<b 0x43ef72d8c85b6363fd>"
+/container envs add key=AWG_I5 list=AWG_SERVER_ENVS value="<b 0x43ef72d8c85b6363fd>"
+/container envs add key=AWG_JC list=AWG_SERVER_ENVS value=7
+/container envs add key=AWG_JMAX list=AWG_SERVER_ENVS value=80
+/container envs add key=AWG_JMIN list=AWG_SERVER_ENVS value=8
 /container envs add key=AWG_LISTEN list=AWG_SERVER_ENVS value=:51820
 /container envs add key=AWG_LOG_LEVEL list=AWG_SERVER_ENVS value=info
 /container envs add key=AWG_MODE list=AWG_SERVER_ENVS value=server
+/container envs add key=AWG_MTU list=AWG_SERVER_ENVS value=1280
 /container envs add key=AWG_REMOTE list=AWG_SERVER_ENVS value=172.17.2.1:51821
-/container envs add key=AWG_S1 list=AWG_SERVER_ENVS value=67
-/container envs add key=AWG_S2 list=AWG_SERVER_ENVS value=73
-/container envs add key=AWG_S3 list=AWG_SERVER_ENVS value=81
-/container envs add key=AWG_S4 list=AWG_SERVER_ENVS value=16
+/container envs add key=AWG_S1 list=AWG_SERVER_ENVS value=89
+/container envs add key=AWG_S2 list=AWG_SERVER_ENVS value=100
+/container envs add key=AWG_S3 list=AWG_SERVER_ENVS value=99
+/container envs add key=AWG_S4 list=AWG_SERVER_ENVS value=1
 /container envs add key=AWG_SERVER_PUB list=AWG_SERVER_ENVS value="deD+I4wpdThgAnnzhcgUrSYZBUu/WKAbPRk/V9l5SjU="
 /interface list add comment="neighbors allowed interfaces" name=list-neighbors-lookup
 /interface list add comment="WAN interfaces" name=list-untrusted
@@ -132,8 +140,12 @@
 /interface veth add address="" comment="Prepared edge container VETH" container-mac-address=02:00:00:16:16:42 dhcp=yes gateway="" gateway6="" mac-address=02:00:00:16:16:42 name=veth-edge-container-170
 /interface veth add address="" comment="Prepared edge container VETH" container-mac-address=02:00:00:16:16:43 dhcp=yes gateway="" gateway6="" mac-address=02:00:00:16:16:43 name=veth-edge-container-180
 /interface wireguard add comment=Amnezia listen-port=51820 mtu=1420 name=wg-unified
-/container add comment="AmneziaWG proxy" dns=172.17.1.1 envlists=AWG_ENVS interface=veth-awg-proxy-v6 layer-dir="" logging=yes name=awg-obfsc-mode-n remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/awg-proxy start-on-boot=yes
-/container add comment="AmneziaWG server Y_edge" dns=172.17.2.1 envlists=AWG_SERVER_ENVS interface=veth-awg-proxy-v4 layer-dir="" logging=yes name=awg-obfsc-mode-s remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/awg-proxy-server start-on-boot=yes
+/container
+# exited with status 1
+add comment="AmneziaWG proxy" dns=172.17.1.1 envlists=AWG_ENVS interface=veth-awg-proxy-v6 layer-dir="" logging=yes name=awg-obfsc-mode-n remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/awg-proxy start-on-boot=yes
+/container
+# exited with status 1
+add comment="AmneziaWG server Y_edge" dns=172.17.2.1 envlists=AWG_SERVER_ENVS interface=veth-awg-proxy-v4 layer-dir="" logging=yes name=awg-obfsc-mode-s remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/awg-proxy-server start-on-boot=yes
 /disk add comment=Ramdisk slot=RAM tmpfs-max-size=100000000 type=tmpfs
 /interface list member add comment="LAN neighbors lookup" interface=main-infrastructure-br list=list-neighbors-lookup
 /interface list member add interface="wan A" list=list-untrusted
