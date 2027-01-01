@@ -1,4 +1,4 @@
-# 2027-01-01 23:41:27 by RouterOS 7.25.3
+# 2027-01-02 00:07:49 by RouterOS 7.25.3
 # system id = 2mGoUxy6muF
 #
 # custom default configuration script installed
@@ -237,6 +237,8 @@
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge Containers WAN" out-interface-list=list-untrusted src-address=172.16.16.128/26
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge AWG Backend WAN" out-interface-list=list-untrusted src-address=172.17.1.0/30
 /ip route add gateway=5.189.223.1
+/ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole anna" disabled=no distance=200 dst-address=192.168.90.0/24 routing-table=main scope=30 target-scope=10
+/ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole chr" disabled=no distance=200 dst-address=192.168.97.0/29 routing-table=main scope=30 target-scope=10
 /ipv6 route add comment="IPv6 default via EdgeCenter gw" dst-address=::/0 gateway=2a11:27c0:105::1
 /ipv6 address add address=2a11:27c0:105::981/48 advertise=no comment="EdgeCenter IPv6 (subnet ::980/125)" interface="wan A"
 /ipv6 address add address=2a11:27c0:105:100::1 advertise=no comment="030 obfsc client VETH" interface=veth-awg-proxy-v6
