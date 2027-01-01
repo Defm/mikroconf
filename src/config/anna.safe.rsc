@@ -1,4 +1,4 @@
-# 2027-01-01 23:49:50 by RouterOS 7.25.1
+# 2027-01-02 01:05:01 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -558,12 +558,6 @@
 /ipv6 firewall address-list add address=c6.usetheforce.io comment="030 CHR public IPv6 endpoint" list=alist-fw-ssh-allow
 /ipv6 firewall address-list add address=e6.usetheforce.io comment="030 edge public IPv6 endpoint" list=alist-fw-winbox-allow
 /ipv6 firewall address-list add address=c6.usetheforce.io comment="030 CHR public IPv6 endpoint" list=alist-fw-winbox-allow
-/routing filter rule add chain=ospf-in comment="drop DEFAULT ROUTE" disabled=no rule="if ( protocol ospf && dst-len==0 ) { set comment DISCARDED-GLOBAL ; set pref-src 10.0.0.3 ; reject; }"
-/routing filter rule add chain=ospf-in comment="accept inter area routes" disabled=no rule="if ( protocol ospf && ospf-type inter ) { set comment OSPF-LOCAL-AREA ;  accept; }"
-/routing filter rule add chain=ospf-in comment="accept AWG client network from CHR" disabled=no rule="if ( protocol ospf && dst in 10.10.10.96/28 ) { set comment OSPF-AWG-CLIENTS ; accept; }"
-/routing filter rule add chain=ospf-in comment="accept intra area routes" disabled=no rule="if ( protocol ospf && ospf-type intra) { set comment OSPF-LOCAL-AREA ; accept; }"
-/routing filter rule add chain=ospf-in comment="comment other OSPF" disabled=no rule="if ( protocol ospf) { set comment PENDING; }"
-/routing filter rule add chain=ospf-out-filter-reject-all comment="accept outgoing OSPF routes" disabled=no rule="if ( protocol ospf) { set comment OSPF-LOCAL-AREA; accept; }"
 /routing filter rule add chain=bgp_in comment="accept antifilter" disabled=no rule="if ( protocol bgp && bgp-communities includes 65444:120)\
     \n{\
     \n    set comment BGP-LOCAL-AREA-RKN;\
@@ -599,6 +593,11 @@
     \n"
 /routing filter rule add chain=bgp_in comment="comment other BGP" disabled=no rule="if ( protocol bgp) { set comment PENDING; }"
 /routing filter rule add chain=bgp-out-filter-reject-all comment="drop ANY outgoing BGP" disabled=no rule="if ( protocol bgp) { set comment UNKNOWN; reject;}"
+/routing filter rule add chain=ospf-in comment=DISCARDED-GLOBAL rule="if (protocol ospf && dst-len==0) { set comment DISCARDED-GLOBAL; reject; }"
+/routing filter rule add chain=ospf-in comment=OSPF-INTER-AREA-ACC disabled=no rule="if (protocol ospf && ospf-type inter) { set comment OSPF-LOCAL-AREA; accept; }"
+/routing filter rule add chain=ospf-in comment=OSPF-INTRA-AREA-ACC disabled=no rule="if (protocol ospf && ospf-type intra) { set comment OSPF-LOCAL-AREA; accept; }"
+/routing filter rule add chain=ospf-in comment="comment other OSPF" disabled=no rule="if ( protocol ospf) { set comment PENDING; }"
+/routing filter rule add chain=ospf-out-accept-all comment=OSPF-LOCAL-AREA disabled=no rule="if (protocol ospf) { set comment OSPF-LOCAL-AREA; accept; }"
 /routing id add comment="OSPF-ID for main routing table" id=10.255.255.140 name=anna-main-10.255.255.140
 /routing table add comment="tunnel swing" fib name=rmark-vpn-redirect
 /routing table add comment="dpi swing" disabled=no fib name=rmark-docker-redirect
@@ -607,7 +606,7 @@
 /routing bgp instance add as=65001 disabled=no ignore-as-path-len=no name=inject-into-vpn router-id=46.39.51.221 routing-table=rmark-vpn-redirect
 /routing bgp template set default as=65001 disabled=yes
 /routing bgp template add afi=ip as=65000 disabled=yes hold-time=4m input.filter=bgp_in keepalive-time=1m multihop=yes name=antifilter-template output.filter-chain=bgp-out-filter-reject-all .network=alist-antifilter-bgp .no-client-to-client-reflection=yes routing-table=rmark-vpn-redirect
-/routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never out-filter-chain=ospf-out-filter-reject-all router-id=anna-main-10.255.255.140 routing-table=main version=2 vrf=main
+/routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never out-filter-chain=ospf-out-accept-all router-id=anna-main-10.255.255.140 routing-table=main version=2 vrf=main
 /routing ospf area add area-id=0.0.0.0 comment="030 OSPF native overlay" instance=routes-inject-into-main name=backbone type=default
 /snmp community set [ find default=yes ] addresses=192.168.90.0/24 authentication-protocol=SHA256 encryption-protocol=AES name=globus
 /snmp community add addresses=::/0 disabled=yes name=public
@@ -617,10 +616,10 @@
 /system note set note="Ipsec:           okay\
     \nRoute:           reachable\
     \nVersion:         7.25.1\
-    \nUptime:          3d01:55:41\
+    \nUptime:          3d02:55:41\
     \n\
-    \nReport refreshed: 2027-01-01 23:37:38\
-    \nPing:             4ms199us\
+    \nReport refreshed: 2027-01-02 00:37:38\
+    \nPing:             4ms198us\
     \nAnna:              46.39.51.193\
     \nChr:              185.13.148.14\
     \nMik:              178.65.91.156\
@@ -6367,7 +6366,7 @@
 /routing bgp connection add afi=ip as=65001 comment=ds connect=yes disabled=yes hold-time=3m input.filter=bgp_in instance=inject-into-vpn keepalive-time=1m listen=yes local.address=46.39.51.221 .role=ebgp multihop=yes name=antifilter-peer output.filter-chain=bgp-out-filter-reject-all .network=alist-antifilter-bgp .no-client-to-client-reflection=yes remote.address=51.75.66.20/32 .as=65444 .port=179 routing-table=rmark-vpn-redirect templates=antifilter-template
 /routing bgp connection add as=64555 connect=yes disabled=yes hold-time=4m instance=bgp-instance-1 keepalive-time=1m listen=yes local.role=ebgp multihop=yes name=antifilter remote.address=45.154.73.71/32 .as=65432 routing-table=main
 /routing ospf interface-template add area=backbone comment="OSPF Common - inject into \"main\" table" interfaces=wg-unified priority=0 type=nbma
-/routing ospf interface-template add area=backbone comment="OSPF native LAN announcement" disabled=no networks=192.168.90.0/24 passive
+/routing ospf interface-template add area=backbone comment="OSPF native LAN announcement" disabled=no networks=192.168.90.0/24 passive priority=0
 /routing ospf static-neighbor add address=10.10.10.130%wg-unified area=backbone comment="030 OSPF edge"
 /routing rule add action=unreachable comment="LAN/GUEST isolation" disabled=no dst-address=192.168.98.0/24 !realm src-address=192.168.90.0/24
 /routing rule add action=unreachable comment="LAN/GUEST isolation" disabled=no dst-address=192.168.90.0/24 !realm src-address=192.168.98.0/24
@@ -6427,7 +6426,6 @@
 /interface list member add comment="L2TP router services" interface=chr-tunnel list=list-router-input-services
 /ip ipsec identity add auth-method=digital-signature certificate=C.anna.ipsec@CHR comment=to-CHR-outer-tunnel-encryption-RSA disabled=yes peer=CHR-external policy-template-group=outside-ipsec-encryption
 /ip ipsec identity add comment=to-CHR-traffic-only-encryption-PSK disabled=yes peer=CHR-internal policy-template-group=inside-ipsec-encryption remote-id=ignore
-/ip route add comment=GLOBAL-VPN disabled=no distance=1 dst-address=0.0.0.0/0 gateway=chr-tunnel pref-src=10.0.0.3 routing-table=rmark-vpn-redirect scope=20 target-scope=20
 /ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole chr" disabled=no distance=200 dst-address=192.168.97.0/29 gateway=chr-tunnel routing-table=main scope=30 target-scope=10
 /interface bridge port add bridge=main-infrastructure-br comment="To Capxl" interface="lan D" internal-path-cost=10 path-cost=10 trusted=yes
 /interface bridge port add bridge=main-infrastructure-br interface="lan A" internal-path-cost=10 path-cost=10 trusted=yes

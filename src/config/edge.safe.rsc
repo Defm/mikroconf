@@ -1,4 +1,4 @@
-# 2027-01-02 00:07:49 by RouterOS 7.25.3
+# 2027-01-02 01:05:07 by RouterOS 7.25.3
 # system id = 2mGoUxy6muF
 #
 # custom default configuration script installed
@@ -236,7 +236,7 @@
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge LAN WAN" out-interface-list=list-untrusted src-address=192.168.0.128/28
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge Containers WAN" out-interface-list=list-untrusted src-address=172.16.16.128/26
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge AWG Backend WAN" out-interface-list=list-untrusted src-address=172.17.1.0/30
-/ip route add gateway=5.189.223.1
+/ip route add comment=GLOBAL disabled=no distance=1 dst-address=0.0.0.0/0 gateway=5.189.223.1 routing-table=main scope=30 target-scope=10
 /ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole anna" disabled=no distance=200 dst-address=192.168.90.0/24 routing-table=main scope=30 target-scope=10
 /ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole chr" disabled=no distance=200 dst-address=192.168.97.0/29 routing-table=main scope=30 target-scope=10
 /ipv6 route add comment="IPv6 default via EdgeCenter gw" dst-address=::/0 gateway=2a11:27c0:105::1
@@ -277,13 +277,15 @@
 /ppp secret add comment="used by \$SECRET" name=BANDWIDTH_TEST_PASSWORD profile=null service=async
 /ppp secret add comment="used by \$SECRET" name=SSH_KNOCK_SOURCE_IP profile=null service=async
 /routing filter rule add chain=ospf-in comment=DISCARDED-GLOBAL rule="if (protocol ospf && dst-len==0) { set comment DISCARDED-GLOBAL; reject; }"
-/routing filter rule add chain=ospf-in comment=OSPF-LOCAL-AREA rule="if (protocol ospf && ospf-type inter) { set comment OSPF-LOCAL-AREA; accept; }"
-/routing filter rule add chain=ospf-in comment=OSPF-LOCAL-AREA rule="if (protocol ospf && ospf-type intra) { set comment OSPF-LOCAL-AREA; accept; }"
-/routing filter rule add chain=ospf-out-filter-reject-all comment=OSPF-LOCAL-AREA rule="if (protocol ospf) { set comment OSPF-LOCAL-AREA; accept; }"
+/routing filter rule add chain=ospf-in comment=OSPF-INTER-AREA-ACC disabled=no rule="if (protocol ospf && ospf-type inter) { set comment OSPF-LOCAL-AREA; accept; }"
+/routing filter rule add chain=ospf-in comment=OSPF-INTRA-AREA-ACC disabled=no rule="if (protocol ospf && ospf-type intra) { set comment OSPF-LOCAL-AREA; accept; }"
+/routing filter rule add chain=ospf-in comment="comment other OSPF" disabled=no rule="if ( protocol ospf) { set comment PENDING; }"
+/routing filter rule add chain=ospf-out-accept-all comment=OSPF-LOCAL-AREA disabled=no rule="if (protocol ospf) { set comment OSPF-LOCAL-AREA; accept; }"
 /routing id add comment="OSPF-ID for main routing table" id=10.255.255.130 name=edge-main-10.255.255.130
-/routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never out-filter-chain=ospf-out-filter-reject-all router-id=edge-main-10.255.255.130 routing-table=main version=2 vrf=main
+/routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never out-filter-chain=ospf-out-accept-all router-id=edge-main-10.255.255.130 routing-table=main version=2 vrf=main
 /routing ospf area add area-id=0.0.0.0 comment="030 OSPF native overlay" instance=routes-inject-into-main name=backbone type=default
 /routing ospf interface-template add area=backbone comment="030 OSPF native overlay" disabled=no interfaces=wg-unified priority=255 type=nbma
+/routing ospf interface-template add area=backbone comment="OSPF native LAN announcement" disabled=no networks=192.168.0.128/28 priority=255
 /routing ospf static-neighbor add address=10.10.10.140%wg-unified area=backbone comment="030 OSPF anna"
 /routing ospf static-neighbor add address=10.10.10.190%wg-unified area=backbone comment="030 OSPF chr"
 /system clock set time-zone-name=Europe/Moscow

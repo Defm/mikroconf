@@ -1,4 +1,4 @@
-# 2027-01-01 22:13:26 by RouterOS 7.25.1
+# 2027-01-01 23:04:51 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -359,11 +359,11 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ppp secret add comment="used by \$SECRET" name=SSH_USER profile=null service=async
 /ppp secret add comment="used by \$SECRET" name=SSH_SERVER profile=null service=async
 /ppp secret add name=SSH_KNOCK_SOURCE_IP profile=null service=async
-/routing filter rule add chain=ospf-in comment="drop DEFAULT ROUTE" disabled=no rule="if ( protocol ospf && dst-len==0 ) { set comment DISCARDED-GLOBAL ; set pref-src 10.0.0.1 ; reject; }"
-/routing filter rule add chain=ospf-in comment="accept inter area routes" disabled=no rule="if ( protocol ospf && ospf-type inter ) { set comment OSPF-LOCAL-AREA ;  accept; }"
-/routing filter rule add chain=ospf-in comment="accept intra area routes" disabled=no rule="if ( protocol ospf && ospf-type intra) { set comment OSPF-LOCAL-AREA ; accept; }"
-/routing filter rule add chain=ospf-in comment="mark other OSPF" disabled=no rule="if ( protocol ospf) { set comment PENDING; }"
-/routing filter rule add chain=ospf-in comment="drop others PROTO" disabled=no rule="set comment UNKNOWN; reject;"
+/routing filter rule add chain=ospf-in comment=DISCARDED-GLOBAL rule="if (protocol ospf && dst-len==0) { set comment DISCARDED-GLOBAL; reject; }"
+/routing filter rule add chain=ospf-in comment=OSPF-INTER-AREA-ACC disabled=no rule="if (protocol ospf && ospf-type inter) { set comment OSPF-LOCAL-AREA; accept; }"
+/routing filter rule add chain=ospf-in comment=OSPF-INTRA-AREA-ACC disabled=no rule="if (protocol ospf && ospf-type intra) { set comment OSPF-LOCAL-AREA; accept; }"
+/routing filter rule add chain=ospf-in comment="comment other OSPF" disabled=no rule="if ( protocol ospf) { set comment PENDING; }"
+/routing filter rule add chain=ospf-out-accept-all comment=OSPF-LOCAL-AREA disabled=no rule="if (protocol ospf) { set comment OSPF-LOCAL-AREA; accept; }"
 /routing id add comment="OSPF-ID for main routing table" id=10.255.255.190 name=chr-main-10.255.255.190
 /routing table add comment="tunnel swing" fib name=rmark-vpn-redirect
 /routing table add comment="awg to anna lan" fib name=rmark-awg-to-anna
@@ -678,10 +678,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip firewall nat add action=accept chain=srcnat comment=awg-anna-no-masq dst-address-list=alist-awg-anna-nets
 /ip firewall nat add action=masquerade chain=srcnat comment="all WAN allowed" dst-address-list=!alist-nat-preserve-wan-ip
 /ip route add check-gateway=ping comment=GLOBAL disabled=no distance=10 dst-address=0.0.0.0/0 gateway=185.13.148.1 routing-table=main scope=30 target-scope=10
-/ip route add comment="awg anna lan" dst-address=192.168.90.0/24 gateway=wg-unified routing-table=rmark-awg-to-anna
 /ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole anna" distance=200 dst-address=192.168.90.0/24
-/ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole anna" disabled=yes distance=200 dst-address=192.168.98.0/24
-/ip route add comment="030 CHR guest LAN via edge" disabled=yes distance=1 dst-address=192.168.98.0/24 gateway=10.10.10.130
 /ipv6 route add comment="IPv6 default via B&K gw (static neighbor)" dst-address=::/0 gateway=2a02:e00:ffec::1%wan pref-src=2a02:e00:ffec:282::1
 /ipv6 firewall filter add action=jump chain=input comment=chain-ssh-staged-control dst-port=22,2223 jump-target=chain-ssh-staged-control protocol=tcp
 /ipv6 firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept SSH allow-list" src-address-list=alist-fw-ssh-allow
@@ -708,11 +705,10 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ipv6 firewall filter add action=drop chain=input comment="Drop Other IPv6 Input"
 /ipv6 firewall filter add action=drop chain=forward comment="Drop Other IPv6 Forward"
 /routing bgp template set default disabled=no output.network=bgp-networks
-/routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never redistribute="" router-id=chr-main-10.255.255.190 routing-table=main version=2 vrf=main
+/routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never out-filter-chain=ospf-out-accept-all router-id=chr-main-10.255.255.190 routing-table=main version=2 vrf=main
 /routing ospf area add area-id=0.0.0.0 disabled=no instance=routes-inject-into-main name=backbone type=default
-/routing ospf area add area-id=0.0.0.1 default-cost=10 disabled=no instance=routes-inject-into-main name=chr-space-main no-summaries type=stub
-/routing ospf interface-template add area=chr-space-main auth-id=1 disabled=no interfaces=main-infrastructure-br networks=192.168.97.0/29 passive priority=100
 /routing ospf interface-template add area=backbone comment="030 OSPF native overlay" interfaces=wg-unified priority=0 type=nbma
+/routing ospf interface-template add area=backbone auth-id=1 comment="OSPF native LAN announcement" disabled=no networks=192.168.97.0/29 passive priority=0
 /routing ospf static-neighbor add address=10.10.10.130%wg-unified area=backbone comment="030 OSPF edge"
 /snmp community set [ find default=yes ] addresses=192.168.97.0/29 authentication-protocol=SHA256 encryption-protocol=AES name=globus
 /snmp community add addresses=::/0 disabled=yes name=public
@@ -722,8 +718,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w4d10:39:36  \
-    \nTime:        2027-01-01 22:10:13  \
+    \nUptime:        7w4d11:29:36  \
+    \nTime:        2027-01-01 23:00:13  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
