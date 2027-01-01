@@ -1,4 +1,4 @@
-# 2027-01-02 01:24:04 by RouterOS 7.25.3
+# 2027-01-02 02:16:40 by RouterOS 7.25.3
 # system id = 2mGoUxy6muF
 #
 # custom default configuration script installed
@@ -131,7 +131,7 @@
 /interface veth add address="" comment="Prepared edge container VETH" container-mac-address=02:00:00:16:16:41 dhcp=yes gateway="" gateway6="" mac-address=02:00:00:16:16:41 name=veth-edge-container-160
 /interface veth add address="" comment="Prepared edge container VETH" container-mac-address=02:00:00:16:16:42 dhcp=yes gateway="" gateway6="" mac-address=02:00:00:16:16:42 name=veth-edge-container-170
 /interface veth add address="" comment="Prepared edge container VETH" container-mac-address=02:00:00:16:16:43 dhcp=yes gateway="" gateway6="" mac-address=02:00:00:16:16:43 name=veth-edge-container-180
-/interface wireguard add comment=Amnezia listen-port=51820 mtu=1420 name=wg-unified
+/interface wireguard add comment=Amnezia listen-port=51820 mtu=1400 name=wg-unified
 /container add comment="AmneziaWG proxy" dns=172.17.1.1 envlists=AWG_ENVS interface=veth-awg-proxy-v6 layer-dir="" logging=yes name=awg-obfsc-mode-n remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/awg-proxy start-on-boot=yes
 /container add comment="AmneziaWG server Y_edge" dns=172.17.2.1 envlists=AWG_SERVER_ENVS interface=veth-awg-proxy-v4 layer-dir="" logging=yes name=awg-obfsc-mode-s remote-image=wiktorbgu/amneziawg-proxy-mikrotik:latest-c root-dir=/awg-proxy-server start-on-boot=yes
 /disk add comment=Ramdisk slot=RAM tmpfs-max-size=100000000 type=tmpfs

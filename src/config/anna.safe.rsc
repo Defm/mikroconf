@@ -1,4 +1,4 @@
-# 2027-01-02 01:22:02 by RouterOS 7.25.1
+# 2027-01-02 02:16:40 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -27,7 +27,7 @@
 /container envs add key=AWG_LISTEN list=AWG_ENVS value=:51820
 /container envs add key=AWG_LOG_LEVEL list=AWG_ENVS value=info
 /container envs add key=AWG_MODE list=AWG_ENVS value=normal
-/container envs add key=AWG_REMOTE list=AWG_ENVS value=usetheforce.io:51820
+/container envs add key=AWG_REMOTE list=AWG_ENVS value=e4.usetheforce.io:51820
 /container envs add key=AWG_S1 list=AWG_ENVS value=67
 /container envs add key=AWG_S2 list=AWG_ENVS value=73
 /container envs add key=AWG_S3 list=AWG_ENVS value=81
@@ -616,10 +616,10 @@
 /system note set note="Ipsec:           okay\
     \nRoute:           reachable\
     \nVersion:         7.25.1\
-    \nUptime:          3d03:25:41\
+    \nUptime:          3d04:25:42\
     \n\
-    \nReport refreshed: 2027-01-02 01:07:38\
-    \nPing:             4ms196us\
+    \nReport refreshed: 2027-01-02 02:07:39\
+    \nPing:             4ms418us\
     \nAnna:              46.39.51.193\
     \nChr:              185.13.148.14\
     \nMik:              178.65.91.156\
@@ -5920,7 +5920,7 @@
 /interface veth add address=172.17.1.2/30 comment=awg-proxy container-mac-address=4E:34:FF:3C:87:2D dhcp=no gateway=172.17.1.1 gateway6="" mac-address=4E:34:FF:3C:87:2D name=veth-awg-proxy
 /interface veth add address="" container-mac-address=1C:07:AE:7C:99:BD dhcp=yes gateway="" gateway6="" mac-address=1C:07:AE:7C:99:BD name=veth-netronome
 /interface veth add address="" container-mac-address=44:D9:9B:83:FB:90 dhcp=yes gateway="" gateway6="" mac-address=44:D9:9B:83:FB:90 name=veth-victoria-logs
-/interface wireguard add comment=Amnezia listen-port=51820 mtu=1420 name=wg-unified
+/interface wireguard add comment=Amnezia listen-port=51820 mtu=1400 name=wg-unified
 /caps-man manager interface set [ find default=yes ] comment="Deny CapsMan on All"
 /caps-man manager interface add comment="Deny WAN CapsMan" disabled=no forbid=yes interface="wan A"
 /caps-man manager interface add comment="Do CapsMan on private" disabled=no interface=main-infrastructure-br
@@ -6272,6 +6272,8 @@
 /ip ipsec policy group add name=inside-ipsec-encryption
 /ip ipsec policy group add name=outside-ipsec-encryption
 /ip route add comment=GLOBAL-BYE-DPI disabled=no distance=1 dst-address=0.0.0.0/0 gateway=172.16.16.140%docker-infrastructure-br routing-table=rmark-docker-redirect scope=30 target-scope=10
+/ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole chr" disabled=no distance=200 dst-address=192.168.97.0/29 gateway="" routing-table=main scope=30 target-scope=10
+/ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole edge" disabled=no distance=200 dst-address=192.168.0.128/28 gateway="" routing-table=main scope=30 target-scope=10
 /ip upnp set show-dummy-rule=no
 /ipv6 nd set [ find default=yes ] advertise-mac-address=no disabled=yes
 /ppp profile add address-list=alist-l2tp-active-clients change-tcp-mss=no comment=to-CHR interface-list=list-l2tp-tunnels local-address=10.0.0.3 name=l2tp-no-encrypt-site2site only-one=no remote-address=10.0.0.1 use-ipv6=no
@@ -6375,7 +6377,7 @@
 /tool netinstall add disabled=yes extra-packages=wireless interface=adm-netinstall-br ip-range=192.168.168.100-192.168.168.110 keep-old-configuration=no remove-branding=yes wait=yes
 /tool netwatch add comment="miniAlx(wire) status check" disabled=no down-script=":global globalNetwatchHostName \"minialx\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=192.168.90.70 ignore-initial-down=yes ignore-initial-up=yes name=miniAlx startup-delay=20s test-script="" type=simple up-script=":global globalNetwatchHostName \"minialx\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
 /tool netwatch add comment="victoria(docker) status check" disabled=no down-script=":global globalNetwatchHostName \"victoria\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=172.16.16.160 http-codes="" ignore-initial-down=yes ignore-initial-up=yes interval=1m name=victoria port=9428 src-address=192.168.90.1 startup-delay=1m test-script="" type=http-get up-script=":global globalNetwatchHostName \"victoria\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
-/tool netwatch add comment="CHR(remote) status check" disabled=no down-script=":global globalNetwatchHostName \"chr-tunnel\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" early-failure-detection=no early-success-detection=no host=192.168.97.1 ignore-initial-down=yes ignore-initial-up=yes interval=35s name=CHR packet-count=30 packet-interval=1s startup-delay=20s test-script="" thr-avg=1s thr-jitter=1s thr-loss-count=29 thr-loss-percent=100% thr-max=1s thr-stdev=1s timeout=1s type=icmp up-script=":global globalNetwatchHostName \"chr-tunnel\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
+/tool netwatch add comment="CHR(remote) status check" disabled=no down-script=":global globalNetwatchHostName \"AWG-chr\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" early-failure-detection=no early-success-detection=no host=192.168.97.1 ignore-initial-down=yes ignore-initial-up=yes interval=35s name=CHR packet-count=30 packet-interval=1s startup-delay=20s test-script="" thr-avg=1s thr-jitter=1s thr-loss-count=29 thr-loss-percent=100% thr-max=1s thr-stdev=1s timeout=1s type=icmp up-script=":global globalNetwatchHostName \"AWG-chr\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
 /tool netwatch add comment="WB(wireless) status check" disabled=no down-script=":global globalNetwatchHostName \"WB\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=192.168.90.3 ignore-initial-down=yes ignore-initial-up=yes interval=1m name="WB(wireless)" startup-delay=20s test-script="" type=simple up-script=":global globalNetwatchHostName \"WB\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
 /tool netwatch add comment="WB(wireless) DNS fix" disabled=no down-script="/system/script/run doNetwatchDNS" host=192.168.90.3 ignore-initial-down=yes ignore-initial-up=yes interval=1m name="WB(wireless)" startup-delay=20s test-script="" type=simple up-script="/system/script/run doNetwatchDNS"
 /tool netwatch add comment="AliceMidi(wireless) status check" disabled=no down-script=":global globalNetwatchHostName \"aliceMidi\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" host=192.168.90.194 ignore-initial-down=yes ignore-initial-up=yes name=AliceMidi startup-delay=20s test-script="" type=simple up-script=":global globalNetwatchHostName \"aliceMidi\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
@@ -6387,6 +6389,7 @@
 /tool netwatch add comment=ya.ru disabled=no down-script=":global globalNetwatchHostName \\\"ya.ru\\\"; :global globalNetwatchHostState \\\"DOWN\\\"; :global globalNetwatchReportDomain \\\"ping\\\"; /system script run doNetwatchHost" host=77.88.55.242 ignore-initial-down=yes ignore-initial-up=yes interval=1m name=ya.ru packet-count=6 packet-interval=1s test-script="" timeout=1s type=icmp up-script=":global globalNetwatchHostName \\\"ya.ru\\\"; :global globalNetwatchHostState \\\"UP\\\"; :global globalNetwatchReportDomain \\\"ping\\\"; /system script run doNetwatchHost"
 /tool netwatch add comment=dns-probe host=accb195e0dffc6bb.sn.mynetname.net name=Chr type=dns
 /tool netwatch add comment=dns-probe host=673706ed7949.sn.mynetname.net name=Mik type=dns
+/tool netwatch add comment="EDGE(remote) status check" disabled=no down-script=":global globalNetwatchHostName \"AWG-edge\"; :global globalNetwatchHostState \"DOWN\"; /system script run doNetwatchHost;" early-failure-detection=no early-success-detection=no host=192.168.0.130 ignore-initial-down=yes ignore-initial-up=yes interval=35s name=EDGE packet-count=30 packet-interval=1s startup-delay=20s test-script="" thr-avg=1s thr-jitter=1s thr-loss-count=29 thr-loss-percent=100% thr-max=1s thr-stdev=1s timeout=1s type=icmp up-script=":global globalNetwatchHostName \"AWG-edge\"; :global globalNetwatchHostState \"UP\"; /system script run doNetwatchHost;"
 /tool sniffer set file-limit=20000KiB file-name=RAM/victoria-probe.pcap filter-interface=docker-infrastructure-br filter-ip-address=172.16.16.160/32 filter-ip-protocol=tcp filter-operator-between-entries=and filter-port=9428 memory-limit=256KiB only-headers=yes streaming-server=192.168.90.170
 /caps-man datapath add arp=proxy-arp bridge=guest-infrastructure-br client-to-client-forwarding=no name=2CapsMan-guest
 /caps-man datapath add arp=reply-only bridge=main-infrastructure-br client-to-client-forwarding=yes name=2CapsMan-private
@@ -6426,7 +6429,6 @@
 /interface list member add comment="L2TP router services" interface=chr-tunnel list=list-router-input-services
 /ip ipsec identity add auth-method=digital-signature certificate=C.anna.ipsec@CHR comment=to-CHR-outer-tunnel-encryption-RSA disabled=yes peer=CHR-external policy-template-group=outside-ipsec-encryption
 /ip ipsec identity add comment=to-CHR-traffic-only-encryption-PSK disabled=yes peer=CHR-internal policy-template-group=inside-ipsec-encryption remote-id=ignore
-/ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole chr" disabled=no distance=200 dst-address=192.168.97.0/29 gateway=chr-tunnel routing-table=main scope=30 target-scope=10
 /interface bridge port add bridge=main-infrastructure-br comment="To Capxl" interface="lan D" internal-path-cost=10 path-cost=10 trusted=yes
 /interface bridge port add bridge=main-infrastructure-br interface="lan A" internal-path-cost=10 path-cost=10 trusted=yes
 /interface bridge port add bridge=main-infrastructure-br interface="lan B" internal-path-cost=10 path-cost=10 trusted=yes

@@ -1,4 +1,4 @@
-# 2027-01-01 23:25:49 by RouterOS 7.25.1
+# 2027-01-02 00:16:34 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -274,7 +274,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /interface veth add address=192.168.97.4/29 container-mac-address=2E:DD:B8:89:61:B9 dhcp=no gateway=192.168.97.1 gateway6="" mac-address=2E:DD:B8:89:61:B8 name=veth-haproxy
 /interface veth add address=172.17.0.2/28 container-mac-address=26:8A:0C:A0:3E:3B dhcp=no gateway=172.17.0.1 gateway6="" mac-address=26:8A:0C:A0:3E:3A name=veth-telemt
 /interface veth add address=172.17.0.3/28 container-mac-address=30:A6:92:7E:80:32 dhcp=no gateway=172.17.0.1 gateway6="" mac-address=30:A6:92:7E:80:31 name=veth-telemt-webui
-/interface wireguard add comment=Amnezia listen-port=51821 mtu=1420 name=wg-unified
+/interface wireguard add comment=Amnezia listen-port=51821 mtu=1400 name=wg-unified
 /container add check-certificate=no cmd=/etc/telemt/telemtfile.live comment="MTProto telegram proxy" dns=192.168.97.1 envlists=TELEMT_ENVS healthcheck-cmd=CMD,/app/telemt,healthcheck,/etc/telemt/telemtfile.live,--mode,liveness healthcheck-status="good, output: " hostname=telemt interface=veth-telemt layer-dir=/docker/layers logging=yes memory-high=256.0MiB mountlists=TELEMT_VOLUMES name=telemt remote-image=ghcr.io/telemt/telemt:3.5.17 root-dir=/docker/runs/telemt start-on-boot=yes user=0:0 workdir=/tmp
 /container add check-certificate=no cmd="--config /etc/telemt-panel/panel.live" comment="MTProto panel" dns=192.168.97.1 hostname=telemt-webui interface=veth-telemt-webui layer-dir=/docker/layers logging=yes memory-high=256.0MiB mountlists=TELEMT_WEBUI_VOLUMES name=telemt-webui remote-image=ghcr.io/amirotin/telemt_panel:1.0.0-rc.4 root-dir=/docker/runs/telemt-webui start-on-boot=yes
 /container add check-certificate=no cmd="caddy run --config /etc/caddy/caddyfile.live --adapter caddyfile" comment="Caddy web server and reverse proxy" dns=192.168.97.1 envlists=CADDY_ENVS,CHR_SNI_ENVS hostname=caddy interface=veth-caddy layer-dir=/docker/layers logging=yes memory-high=200.0MiB mountlists=CADDY_VOLUMES name=caddy remote-image=alexandzors/caddy:latest-l4 root-dir=/docker/runs/caddy start-on-boot=yes user=0:0 workdir=/srv
@@ -679,6 +679,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip firewall nat add action=masquerade chain=srcnat comment="all WAN allowed" dst-address-list=!alist-nat-preserve-wan-ip
 /ip route add check-gateway=ping comment=GLOBAL disabled=no distance=10 dst-address=0.0.0.0/0 gateway=185.13.148.1 routing-table=main scope=30 target-scope=10
 /ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole anna" distance=200 dst-address=192.168.90.0/24
+/ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole edge" disabled=no distance=200 dst-address=192.168.0.128/28 gateway="" routing-table=main
 /ipv6 route add comment="IPv6 default via B&K gw (static neighbor)" dst-address=::/0 gateway=2a02:e00:ffec::1%wan pref-src=2a02:e00:ffec:282::1
 /ipv6 firewall filter add action=jump chain=input comment=chain-ssh-staged-control dst-port=22,2223 jump-target=chain-ssh-staged-control protocol=tcp
 /ipv6 firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept SSH allow-list" src-address-list=alist-fw-ssh-allow
@@ -718,8 +719,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w4d11:49:36  \
-    \nTime:        2027-01-01 23:20:13  \
+    \nUptime:        7w4d12:39:36  \
+    \nTime:        2027-01-02 00:10:13  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
