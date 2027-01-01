@@ -1,4 +1,4 @@
-# 2027-01-01 23:04:51 by RouterOS 7.25.1
+# 2027-01-01 23:25:49 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -718,8 +718,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w4d11:29:36  \
-    \nTime:        2027-01-01 23:00:13  \
+    \nUptime:        7w4d11:49:36  \
+    \nTime:        2027-01-01 23:20:13  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
