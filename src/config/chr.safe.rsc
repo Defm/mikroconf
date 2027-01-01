@@ -1,4 +1,4 @@
-# 2027-01-01 22:01:45 by RouterOS 7.25.1
+# 2027-01-01 22:13:26 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -678,8 +678,6 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip firewall nat add action=accept chain=srcnat comment=awg-anna-no-masq dst-address-list=alist-awg-anna-nets
 /ip firewall nat add action=masquerade chain=srcnat comment="all WAN allowed" dst-address-list=!alist-nat-preserve-wan-ip
 /ip route add check-gateway=ping comment=GLOBAL disabled=no distance=10 dst-address=0.0.0.0/0 gateway=185.13.148.1 routing-table=main scope=30 target-scope=10
-/ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=yes distance=200 dst-address=192.168.90.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
-/ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=yes distance=200 dst-address=192.168.98.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
 /ip route add comment="awg anna lan" dst-address=192.168.90.0/24 gateway=wg-unified routing-table=rmark-awg-to-anna
 /ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole anna" distance=200 dst-address=192.168.90.0/24
 /ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole anna" disabled=yes distance=200 dst-address=192.168.98.0/24
@@ -724,8 +722,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w4d10:29:36  \
-    \nTime:        2027-01-01 22:00:13  \
+    \nUptime:        7w4d10:39:36  \
+    \nTime:        2027-01-01 22:10:13  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
