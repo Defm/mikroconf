@@ -1,4 +1,4 @@
-# 2027-01-01 23:07:55 by RouterOS 7.25.3
+# 2027-01-01 23:41:27 by RouterOS 7.25.3
 # system id = 2mGoUxy6muF
 #
 # custom default configuration script installed
@@ -237,10 +237,6 @@
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge Containers WAN" out-interface-list=list-untrusted src-address=172.16.16.128/26
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge AWG Backend WAN" out-interface-list=list-untrusted src-address=172.17.1.0/30
 /ip route add gateway=5.189.223.1
-/ip route add comment="030 edge to CHR LAN" disabled=yes dst-address=192.168.97.0/29 gateway=10.10.10.190
-/ip route add comment="030 edge return to capxl via anna" disabled=yes distance=1 dst-address=192.168.90.0/24 gateway=10.10.10.140%wg-unified
-/ip route add comment="030 edge to CHR guest LAN" disabled=yes distance=1 dst-address=192.168.98.0/24 gateway=10.10.10.190
-/ip route add comment="030 edge to anna guest LAN" disabled=yes distance=1 dst-address=192.168.98.0/24 gateway=10.10.10.140
 /ipv6 route add comment="IPv6 default via EdgeCenter gw" dst-address=::/0 gateway=2a11:27c0:105::1
 /ipv6 address add address=2a11:27c0:105::981/48 advertise=no comment="EdgeCenter IPv6 (subnet ::980/125)" interface="wan A"
 /ipv6 address add address=2a11:27c0:105:100::1 advertise=no comment="030 obfsc client VETH" interface=veth-awg-proxy-v6
