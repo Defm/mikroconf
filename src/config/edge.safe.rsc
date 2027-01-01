@@ -1,4 +1,4 @@
-# 2026-12-30 16:36:46 by RouterOS 7.25.3
+# 2027-01-01 23:07:55 by RouterOS 7.25.3
 # system id = 2mGoUxy6muF
 #
 # custom default configuration script installed
@@ -165,10 +165,10 @@
 /ip dhcp-server lease add address=172.16.16.180 comment="prepared veth-edge-container-180" mac-address=02:00:00:16:16:43 server=edge-container-dhcp
 /ip dns set allow-remote-requests=yes query-server-timeout=3s servers=217.10.36.5 use-doh-server=https://8.8.8.8/dns-query verify-doh-cert=yes
 /ip firewall filter add action=jump chain=input comment=chain-drop-invalid connection-state=invalid in-interface-list=list-drop-invalid-connections jump-target=chain-drop-invalid
+/ip firewall filter add action=accept chain=forward comment="Accept Related or Established Connections (HIGH PRIORITY RULE)" connection-state=established,related
 /ip firewall filter add action=jump chain=forward comment=chain-drop-invalid connection-state=invalid in-interface-list=list-drop-invalid-connections jump-target=chain-drop-invalid
 /ip firewall filter add action=drop chain=chain-drop-invalid comment=chain-drop-invalid log=yes log-prefix="#DROP INVLD"
-/ip firewall filter add action=return chain=chain-drop-invalid comment="Return from chain-drop-invalid"
-/ip firewall filter add action=accept chain=forward comment="Accept Related or Established Connections (HIGH PRIORITY RULE)" connection-state=established,related
+/ip firewall filter add action=return chain=chain-drop-invalid comment="Return from chain-drop-invalid" disabled=yes
 /ip firewall filter add action=accept chain=input comment="Allow mikrotik self-discovery" dst-address-type=broadcast dst-port=5678 protocol=udp
 /ip firewall filter add action=accept chain=forward comment="Allow mikrotik neighbor-discovery" dst-address-type=broadcast dst-port=5678 protocol=udp
 /ip firewall filter add action=jump chain=input comment="Allow router services on the lan" in-interface-list=list-router-input-services jump-target=chain-router-services-lan
@@ -237,8 +237,10 @@
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge Containers WAN" out-interface-list=list-untrusted src-address=172.16.16.128/26
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge AWG Backend WAN" out-interface-list=list-untrusted src-address=172.17.1.0/30
 /ip route add gateway=5.189.223.1
-/ip route add comment="030 edge to CHR LAN" dst-address=192.168.97.0/29 gateway=10.10.10.190
-/ip route add comment="030 edge return to capxl via anna" distance=1 dst-address=192.168.90.0/24 gateway=10.10.10.140%wg-unified
+/ip route add comment="030 edge to CHR LAN" disabled=yes dst-address=192.168.97.0/29 gateway=10.10.10.190
+/ip route add comment="030 edge return to capxl via anna" disabled=yes distance=1 dst-address=192.168.90.0/24 gateway=10.10.10.140%wg-unified
+/ip route add comment="030 edge to CHR guest LAN" disabled=yes distance=1 dst-address=192.168.98.0/24 gateway=10.10.10.190
+/ip route add comment="030 edge to anna guest LAN" disabled=yes distance=1 dst-address=192.168.98.0/24 gateway=10.10.10.140
 /ipv6 route add comment="IPv6 default via EdgeCenter gw" dst-address=::/0 gateway=2a11:27c0:105::1
 /ipv6 address add address=2a11:27c0:105::981/48 advertise=no comment="EdgeCenter IPv6 (subnet ::980/125)" interface="wan A"
 /ipv6 address add address=2a11:27c0:105:100::1 advertise=no comment="030 obfsc client VETH" interface=veth-awg-proxy-v6
@@ -262,7 +264,7 @@
 /ipv6 firewall filter add action=return chain=chain-winbox-staged-control comment="Return from chain-winbox-staged-control"
 /ipv6 firewall filter add action=accept chain=input comment="Allow ICMPv6 Input" protocol=icmpv6
 /ipv6 firewall filter add action=accept chain=forward comment="Allow ICMPv6 Forward" protocol=icmpv6
-/ipv6 firewall filter add action=accept chain=input comment="Allow AWG IPv6 Transport" dst-port=51820 protocol=udp
+/ipv6 firewall filter add action=accept chain=input comment="Allow AWG IPv6 Transport" disabled=yes dst-port=51820 protocol=udp
 /ipv6 firewall filter add action=accept chain=input comment="Accept Established Related IPv6" connection-state=established,related
 /ipv6 firewall filter add action=drop chain=input comment="Drop Other IPv6 Input"
 /ipv6 firewall filter add action=drop chain=forward comment="Drop Other IPv6 Forward"
@@ -276,12 +278,16 @@
 /ppp secret add comment="used by \$SECRET" name=BANDWIDTH_TEST_USER profile=null service=async
 /ppp secret add comment="used by \$SECRET" name=BANDWIDTH_TEST_PASSWORD profile=null service=async
 /ppp secret add comment="used by \$SECRET" name=SSH_KNOCK_SOURCE_IP profile=null service=async
+/routing filter rule add chain=ospf-in comment=DISCARDED-GLOBAL rule="if (protocol ospf && dst-len==0) { set comment DISCARDED-GLOBAL; reject; }"
+/routing filter rule add chain=ospf-in comment=OSPF-LOCAL-AREA rule="if (protocol ospf && ospf-type inter) { set comment OSPF-LOCAL-AREA; accept; }"
+/routing filter rule add chain=ospf-in comment=OSPF-LOCAL-AREA rule="if (protocol ospf && ospf-type intra) { set comment OSPF-LOCAL-AREA; accept; }"
+/routing filter rule add chain=ospf-out-filter-reject-all comment=OSPF-LOCAL-AREA rule="if (protocol ospf) { set comment OSPF-LOCAL-AREA; accept; }"
 /routing id add comment="OSPF-ID for main routing table" id=10.255.255.130 name=edge-main-10.255.255.130
-/routing ospf instance add comment="OSPF Common - inject into \"main\" table" in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never out-filter-chain=ospf-out-filter-reject-all router-id=edge-main-10.255.255.130 routing-table=main version=2 vrf=main
-/routing ospf area add area-id=0.0.0.0 comment="030 OSPF native overlay" instance=routes-inject-into-main name=edge-backbone type=default
-/routing ospf interface-template add area=edge-backbone comment="030 OSPF native overlay" disabled=no interfaces=wg-unified type=nbma
-/routing ospf static-neighbor add address=10.10.10.140%wg-unified area=edge-backbone comment="030 OSPF anna"
-/routing ospf static-neighbor add address=10.10.10.190%wg-unified area=edge-backbone comment="030 OSPF chr"
+/routing ospf instance add comment="OSPF Common - inject into \"main\" table" disabled=no in-filter-chain=ospf-in name=routes-inject-into-main originate-default=never out-filter-chain=ospf-out-filter-reject-all router-id=edge-main-10.255.255.130 routing-table=main version=2 vrf=main
+/routing ospf area add area-id=0.0.0.0 comment="030 OSPF native overlay" instance=routes-inject-into-main name=backbone type=default
+/routing ospf interface-template add area=backbone comment="030 OSPF native overlay" disabled=no interfaces=wg-unified priority=255 type=nbma
+/routing ospf static-neighbor add address=10.10.10.140%wg-unified area=backbone comment="030 OSPF anna"
+/routing ospf static-neighbor add address=10.10.10.190%wg-unified area=backbone comment="030 OSPF chr"
 /system clock set time-zone-name=Europe/Moscow
 /system identity set name=edge
 /system ntp client set enabled=yes
