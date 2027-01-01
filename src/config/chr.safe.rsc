@@ -1,4 +1,4 @@
-# 2026-12-31 21:13:05 by RouterOS 7.25.1
+# 2027-01-01 22:01:45 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -361,10 +361,9 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ppp secret add name=SSH_KNOCK_SOURCE_IP profile=null service=async
 /routing filter rule add chain=ospf-in comment="drop DEFAULT ROUTE" disabled=no rule="if ( protocol ospf && dst-len==0 ) { set comment DISCARDED-GLOBAL ; set pref-src 10.0.0.1 ; reject; }"
 /routing filter rule add chain=ospf-in comment="accept inter area routes" disabled=no rule="if ( protocol ospf && ospf-type inter ) { set comment OSPF-LOCAL-AREA ;  accept; }"
-/routing filter rule add chain=ospf-in comment="discard intra area routes" disabled=no rule="if ( protocol ospf && ospf-type intra) { set comment DISCARDED-INTRA-AREA ; reject; }"
+/routing filter rule add chain=ospf-in comment="accept intra area routes" disabled=no rule="if ( protocol ospf && ospf-type intra) { set comment OSPF-LOCAL-AREA ; accept; }"
 /routing filter rule add chain=ospf-in comment="mark other OSPF" disabled=no rule="if ( protocol ospf) { set comment PENDING; }"
 /routing filter rule add chain=ospf-in comment="drop others PROTO" disabled=no rule="set comment UNKNOWN; reject;"
-/routing filter rule add chain=ospf-out-filter-reject-all comment="drop ANY outgoing" disabled=yes rule="set comment UNKNOWN; reject;"
 /routing id add comment="OSPF-ID for main routing table" id=10.255.255.190 name=chr-main-10.255.255.190
 /routing table add comment="tunnel swing" fib name=rmark-vpn-redirect
 /routing table add comment="awg to anna lan" fib name=rmark-awg-to-anna
@@ -682,7 +681,6 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=yes distance=200 dst-address=192.168.90.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
 /ip route add blackhole comment=OSPF-LOCAL-AREA-blackhole disabled=yes distance=200 dst-address=192.168.98.0/24 gateway=tunnel-anna routing-table=main scope=30 target-scope=10
 /ip route add comment="awg anna lan" dst-address=192.168.90.0/24 gateway=wg-unified routing-table=rmark-awg-to-anna
-/ip route add comment="030 CHR return to capxl via edge" distance=1 dst-address=192.168.90.0/24 gateway=10.10.10.130%wg-unified
 /ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole anna" distance=200 dst-address=192.168.90.0/24
 /ip route add blackhole comment="OSPF-LOCAL-AREA-blackhole anna" disabled=yes distance=200 dst-address=192.168.98.0/24
 /ip route add comment="030 CHR guest LAN via edge" disabled=yes distance=1 dst-address=192.168.98.0/24 gateway=10.10.10.130
@@ -716,7 +714,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /routing ospf area add area-id=0.0.0.0 disabled=no instance=routes-inject-into-main name=backbone type=default
 /routing ospf area add area-id=0.0.0.1 default-cost=10 disabled=no instance=routes-inject-into-main name=chr-space-main no-summaries type=stub
 /routing ospf interface-template add area=chr-space-main auth-id=1 disabled=no interfaces=main-infrastructure-br networks=192.168.97.0/29 passive priority=100
-/routing ospf interface-template add area=backbone comment="030 OSPF native overlay" interfaces=wg-unified type=nbma
+/routing ospf interface-template add area=backbone comment="030 OSPF native overlay" interfaces=wg-unified priority=0 type=nbma
 /routing ospf static-neighbor add address=10.10.10.130%wg-unified area=backbone comment="030 OSPF edge"
 /snmp community set [ find default=yes ] addresses=192.168.97.0/29 authentication-protocol=SHA256 encryption-protocol=AES name=globus
 /snmp community add addresses=::/0 disabled=yes name=public
@@ -726,8 +724,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w3d09:39:36  \
-    \nTime:        2026-12-31 21:10:13  \
+    \nUptime:        7w4d10:29:36  \
+    \nTime:        2027-01-01 22:00:13  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
