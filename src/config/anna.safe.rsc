@@ -1,4 +1,4 @@
-# 2027-01-02 12:58:48 by RouterOS 7.25.1
+# 2027-01-02 14:43:06 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -601,7 +601,6 @@
 /routing id add comment="OSPF-ID for main routing table" id=10.255.255.140 name=anna-main-10.255.255.140
 /routing table add comment="tunnel swing" fib name=rmark-vpn-redirect
 /routing table add comment="dpi swing" disabled=no fib name=rmark-docker-redirect
-/routing table add comment="awg to chr" fib name=rmark-awg
 /routing bgp instance add as=64555 ignore-as-path-len=yes name=bgp-instance-1 router-id=46.39.51.221
 /routing bgp instance add as=65001 disabled=no ignore-as-path-len=no name=inject-into-vpn router-id=46.39.51.221 routing-table=rmark-vpn-redirect
 /routing bgp template set default as=65001 disabled=yes
@@ -615,10 +614,10 @@
 /system note set note="Ipsec:           okay\
     \nRoute:           reachable\
     \nVersion:         7.25.1\
-    \nUptime:          3d14:55:41\
+    \nUptime:          3d16:55:41\
     \n\
-    \nReport refreshed: 2027-01-02 12:37:38\
-    \nPing:             4ms406us\
+    \nReport refreshed: 2027-01-02 14:37:38\
+    \nPing:             4ms257us\
     \nAnna:              46.39.51.193\
     \nChr:              185.13.148.14\
     \nMik:              178.65.91.156\
