@@ -1,4 +1,4 @@
-# 2027-01-02 15:50:39 by RouterOS 7.25.1
+# 2027-01-02 16:30:28 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -614,10 +614,10 @@
 /system note set note="Ipsec:           okay\
     \nRoute:           reachable\
     \nVersion:         7.25.1\
-    \nUptime:          3d17:55:42\
+    \nUptime:          3d18:25:42\
     \n\
-    \nReport refreshed: 2027-01-02 15:37:38\
-    \nPing:             4ms165us\
+    \nReport refreshed: 2027-01-02 16:07:38\
+    \nPing:             4ms183us\
     \nAnna:              46.39.51.193\
     \nChr:              185.13.148.14\
     \nMik:              178.65.91.156\
@@ -6193,6 +6193,7 @@
 /ip firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage2 address-list-timeout=40s chain=chain-ssh-staged-control comment="Add succesive attempts to SSH Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-ssh-stage1
 /ip firewall filter add action=add-src-to-address-list address-list=alist-fw-ssh-stage1 address-list-timeout=5s chain=chain-ssh-staged-control comment="Add intial attempt to SSH Stage 1 List" connection-state=new protocol=tcp src-address-list=!alist-fw-ssh-allow
 /ip firewall filter add action=accept chain=chain-ssh-staged-control comment="Accept remaining SSH"
+/ip firewall filter add action=return chain=chain-ssh-staged-control comment="030 return chain-ssh-staged-control"
 /ip firewall filter add action=passthrough chain=forward comment=DUMMY3 src-address-list=alist-fw-empty-dummy
 /ip firewall filter add action=jump chain=input comment="Jump to router loop services" in-interface=ospf-lo jump-target=chain-router-services-loop
 /ip firewall filter add action=accept chain=chain-router-services-loop comment="Self-services over SNI via reverse-proxy" dst-port=80 in-interface=ospf-lo protocol=tcp
