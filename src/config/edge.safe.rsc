@@ -1,4 +1,4 @@
-# 2027-01-02 12:01:37 by RouterOS 7.25.3
+# 2027-01-02 13:02:10 by RouterOS 7.25.3
 # system id = 2mGoUxy6muF
 #
 # custom default configuration script installed
@@ -93,6 +93,7 @@
 /ip firewall address-list add address=c4.usetheforce.io comment="030 CHR public endpoint" list=alist-fw-ssh-allow
 /ip firewall address-list add address=e4.usetheforce.io comment="030 edge public endpoint" list=alist-fw-winbox-allow
 /ip firewall address-list add address=c4.usetheforce.io comment="030 CHR public endpoint" list=alist-fw-winbox-allow
+/ip firewall address-list add address=e4.usetheforce.io comment="030 native WireGuard IPv4 transport endpoint" list=alist-fw-awg-transport
 /ip pool add name=pool-edge-lan ranges=192.168.0.131-192.168.0.134
 /ip pool add name=pool-edge-containers ranges=172.16.16.140,172.16.16.150,172.16.16.160,172.16.16.170,172.16.16.180
 /ip ssh set ciphers=aes-gcm,aes-ctr known-hosts-validation=no password-authentication=yes strong-crypto=yes
@@ -168,7 +169,7 @@
 /ip firewall filter add action=accept chain=forward comment="Accept Related or Established Connections (HIGH PRIORITY RULE)" connection-state=established,related
 /ip firewall filter add action=jump chain=forward comment=chain-drop-invalid connection-state=invalid in-interface-list=list-drop-invalid-connections jump-target=chain-drop-invalid
 /ip firewall filter add action=drop chain=chain-drop-invalid comment=chain-drop-invalid log=yes log-prefix="#DROP INVLD"
-/ip firewall filter add action=return chain=chain-drop-invalid comment="Return from chain-drop-invalid" disabled=yes
+/ip firewall filter add action=return chain=chain-drop-invalid comment="Return from chain-drop-invalid"
 /ip firewall filter add action=accept chain=input comment="Allow mikrotik self-discovery" dst-address-type=broadcast dst-port=5678 protocol=udp
 /ip firewall filter add action=accept chain=forward comment="Allow mikrotik neighbor-discovery" dst-address-type=broadcast dst-port=5678 protocol=udp
 /ip firewall filter add action=jump chain=input comment="Allow router services on the lan" in-interface-list=list-router-input-services jump-target=chain-router-services-lan
@@ -231,8 +232,11 @@
 /ip firewall filter add action=jump chain=input comment=chain-awg-proxy-dns dst-port=53 jump-target=chain-awg-proxy-dns protocol=udp src-address-list=alist-awg-proxy
 /ip firewall filter add action=accept chain=chain-awg-proxy-dns comment=chain-awg-proxy-dns-accept dst-port=53 protocol=udp src-address-list=alist-awg-proxy
 /ip firewall filter add action=return chain=chain-awg-proxy-dns comment=chain-awg-proxy-dns
-/ip firewall filter add action=accept chain=input comment="Allow AWG IPv4 Transport" dst-port=51820 protocol=udp
+/ip firewall filter add action=jump chain=input comment="030 native WireGuard transport jump" dst-port=51820 jump-target=chain-awg-native-transport protocol=udp
+/ip firewall filter add action=accept chain=input comment="Allow AWG IPv4 Transport" disabled=yes dst-port=51820 protocol=udp
 /ip firewall filter add action=drop chain=input comment="Drop all other WAN Traffic" log=yes log-prefix="#DROP UNKNOWN (INPUT)"
+/ip firewall filter add action=accept chain=chain-awg-native-transport comment="030 native WireGuard IPv4 transport accept" dst-port=51820 protocol=udp src-address-list=alist-fw-awg-transport
+/ip firewall filter add action=return chain=chain-awg-native-transport comment="030 native WireGuard transport return"
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge LAN WAN" out-interface-list=list-untrusted src-address=192.168.0.128/28
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge Containers WAN" out-interface-list=list-untrusted src-address=172.16.16.128/26
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge AWG Backend WAN" out-interface-list=list-untrusted src-address=172.17.1.0/30
