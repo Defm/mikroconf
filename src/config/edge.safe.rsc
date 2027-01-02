@@ -1,4 +1,4 @@
-# 2027-01-02 13:02:10 by RouterOS 7.25.3
+# 2027-01-02 13:09:32 by RouterOS 7.25.3
 # system id = 2mGoUxy6muF
 #
 # custom default configuration script installed
@@ -233,10 +233,10 @@
 /ip firewall filter add action=accept chain=chain-awg-proxy-dns comment=chain-awg-proxy-dns-accept dst-port=53 protocol=udp src-address-list=alist-awg-proxy
 /ip firewall filter add action=return chain=chain-awg-proxy-dns comment=chain-awg-proxy-dns
 /ip firewall filter add action=jump chain=input comment="030 native WireGuard transport jump" dst-port=51820 jump-target=chain-awg-native-transport protocol=udp
-/ip firewall filter add action=accept chain=input comment="Allow AWG IPv4 Transport" disabled=yes dst-port=51820 protocol=udp
-/ip firewall filter add action=drop chain=input comment="Drop all other WAN Traffic" log=yes log-prefix="#DROP UNKNOWN (INPUT)"
 /ip firewall filter add action=accept chain=chain-awg-native-transport comment="030 native WireGuard IPv4 transport accept" dst-port=51820 protocol=udp src-address-list=alist-fw-awg-transport
 /ip firewall filter add action=return chain=chain-awg-native-transport comment="030 native WireGuard transport return"
+/ip firewall filter add action=accept chain=input comment="Allow AWG IPv4 Transport" disabled=yes dst-port=51820 protocol=udp
+/ip firewall filter add action=drop chain=input comment="Drop all other WAN Traffic" log=yes log-prefix="#DROP UNKNOWN (INPUT)"
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge LAN WAN" out-interface-list=list-untrusted src-address=192.168.0.128/28
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge Containers WAN" out-interface-list=list-untrusted src-address=172.16.16.128/26
 /ip firewall nat add action=masquerade chain=srcnat comment="Masquerade Edge AWG Backend WAN" out-interface-list=list-untrusted src-address=172.17.1.0/30
