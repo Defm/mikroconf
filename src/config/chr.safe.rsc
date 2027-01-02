@@ -1,4 +1,4 @@
-# 2027-01-02 13:57:24 by RouterOS 7.25.1
+# 2027-01-02 14:24:42 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -256,6 +256,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ipv6 firewall address-list add address=c6.usetheforce.io comment="030 CHR public IPv6 endpoint" list=alist-fw-ssh-allow
 /ipv6 firewall address-list add address=e6.usetheforce.io comment="030 edge public IPv6 endpoint" list=alist-fw-winbox-allow
 /ipv6 firewall address-list add address=c6.usetheforce.io comment="030 CHR public IPv6 endpoint" list=alist-fw-winbox-allow
+/ipv6 firewall address-list add address=e6.usetheforce.io comment="030 native CHR IPv6 transport" list=alist-fw-awg-transport-v6
 /ppp profile add address-list=l2tp-active-clients dns-server=8.8.8.8,8.8.4.4 interface-list=list-l2tp-tunnels local-address=10.0.0.1 name=l2tp-no-encrypt-site2site only-one=no remote-address=pool-vpn use-ipv6=no
 /ppp profile add address-list=l2tp-active-clients dns-server=8.8.8.8,8.8.4.4 interface-list=list-l2tp-tunnels local-address=10.0.0.1 name=l2tp-no-encrypt-ios-rw only-one=no remote-address=pool-rw
 /ppp profile add bridge-learning=no change-tcp-mss=no comment="used by \$SECRET" local-address=0.0.0.0 name=null only-one=yes remote-address=0.0.0.0 session-timeout=1s use-compression=no use-encryption=no use-mpls=no use-upnp=no
@@ -701,7 +702,9 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ipv6 firewall filter add action=return chain=chain-winbox-staged-control comment="Return from chain-winbox-staged-control"
 /ipv6 firewall filter add action=accept chain=input comment="Allow ICMPv6 Input" protocol=icmpv6
 /ipv6 firewall filter add action=accept chain=forward comment="Allow ICMPv6 Forward" protocol=icmpv6
-/ipv6 firewall filter add action=accept chain=input comment="Allow AWG IPv6 Transport" dst-port=51821 protocol=udp
+/ipv6 firewall filter add action=jump chain=input comment="030 CHR IPv6 transport jump" dst-port=51821 jump-target=chain-awg-unified-input protocol=udp src-address-list=alist-fw-awg-transport-v6
+/ipv6 firewall filter add action=accept chain=chain-awg-unified-input comment="030 CHR IPv6 transport accept" dst-port=51821 protocol=udp src-address-list=alist-fw-awg-transport-v6
+/ipv6 firewall filter add action=return chain=chain-awg-unified-input comment="030 CHR IPv6 transport return"
 /ipv6 firewall filter add action=accept chain=input comment="Accept Established Related IPv6" connection-state=established,related
 /ipv6 firewall filter add action=drop chain=input comment="Drop Other IPv6 Input"
 /ipv6 firewall filter add action=drop chain=forward comment="Drop Other IPv6 Forward"
@@ -719,8 +722,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w5d02:19:36  \
-    \nTime:        2027-01-02 13:50:13  \
+    \nUptime:        7w5d02:49:36  \
+    \nTime:        2027-01-02 14:20:13  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
