@@ -1,4 +1,4 @@
-# 2027-01-02 12:41:36 by RouterOS 7.25.1
+# 2027-01-02 12:45:38 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -366,7 +366,6 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /routing filter rule add chain=ospf-out-accept-all comment=OSPF-LOCAL-AREA disabled=no rule="if (protocol ospf) { set comment OSPF-LOCAL-AREA; accept; }"
 /routing id add comment="OSPF-ID for main routing table" id=10.255.255.190 name=chr-main-10.255.255.190
 /routing table add comment="tunnel swing" fib name=rmark-vpn-redirect
-/routing table add comment="awg to anna lan" fib name=rmark-awg-to-anna
 /ip dhcp-client add add-default-route=no dhcp-options=clientid,hostname interface=wan name=wan
 /ip firewall filter add action=jump chain=forward comment="GLIDER IPv4 source hook" jump-target=glider-guard src-address=172.17.0.6
 /ip firewall filter add action=jump chain=forward comment="GLIDER IPv4 destination hook" dst-address=172.17.0.6 jump-target=glider-guard
