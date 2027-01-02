@@ -1,4 +1,4 @@
-# 2027-01-02 02:16:40 by RouterOS 7.25.1
+# 2027-01-02 12:33:49 by RouterOS 7.25.1
 # software id = IA5H-12KT
 #
 # model = RB5009UPr+S+
@@ -612,14 +612,13 @@
 /snmp community add addresses=::/0 disabled=yes name=public
 /system clock set time-zone-name=Europe/Moscow
 /system identity set name=anna
-/system leds settings set all-leds-off=immediate
 /system note set note="Ipsec:           okay\
     \nRoute:           reachable\
     \nVersion:         7.25.1\
-    \nUptime:          3d04:25:42\
+    \nUptime:          3d14:25:41\
     \n\
-    \nReport refreshed: 2027-01-02 02:07:39\
-    \nPing:             4ms418us\
+    \nReport refreshed: 2027-01-02 12:07:38\
+    \nPing:             4ms133us\
     \nAnna:              46.39.51.193\
     \nChr:              185.13.148.14\
     \nMik:              178.65.91.156\
@@ -6359,7 +6358,7 @@
 /queue simple add comment=dtq,44:D9:9B:83:FB:90,anna-veth-victoria-logs name="victoria(docker)@docker-dhcp-server (44:D9:9B:83:FB:90)" queue=default/default target=172.16.16.160/32 total-queue=default
 /queue simple add comment=dtq,48:01:92:49:E4:C4,anna-byedpi-tunnel name="byedpi(docker)@docker-dhcp-server (48:01:92:49:E4:C4)" queue=default/default target=172.16.16.140/32 total-queue=default
 /queue simple add comment=dtq,1C:07:AE:7C:99:BD,anna-veth-netronome name="netronome(docker)@docker-dhcp-server (1C:07:AE:7C:99:BD)" queue=default/default target=172.16.16.150/32 total-queue=default
-/queue simple add comment=dtq,3E:20:A8:28:8A:3D,Redmi-Pad-2 name="Redmi-Pad-2@guest-dhcp-server (3E:20:A8:28:8A:3D)" queue=default/default target=192.168.98.235/32 total-queue=default
+/queue simple add comment=dtq,EC:34:E2:1F:FD:AA, name="@guest-dhcp-server (EC:34:E2:1F:FD:AA)" queue=default/default target=192.168.98.233/32 total-queue=default
 /queue tree add comment="FILE download control" name="Total Bandwidth" parent=global queue=default
 /queue tree add name=RAR packet-mark=rar-mark parent="Total Bandwidth" queue=default
 /queue tree add name=EXE packet-mark=exe-mark parent="Total Bandwidth" queue=default
