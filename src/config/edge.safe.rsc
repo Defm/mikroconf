@@ -1,4 +1,4 @@
-# 2027-01-02 15:36:13 by RouterOS 7.25.3
+# 2027-01-02 16:11:40 by RouterOS 7.25.3
 # system id = 2mGoUxy6muF
 #
 # custom default configuration script installed
@@ -168,8 +168,8 @@
 /ip firewall filter add action=jump chain=input comment=chain-drop-invalid connection-state=invalid in-interface-list=list-drop-invalid-connections jump-target=chain-drop-invalid
 /ip firewall filter add action=jump chain=forward comment=chain-drop-invalid connection-state=invalid in-interface-list=list-drop-invalid-connections jump-target=chain-drop-invalid
 /ip firewall filter add action=drop chain=chain-drop-invalid comment=chain-drop-invalid log=yes log-prefix="#DROP INVLD"
-/ip firewall filter add action=accept chain=forward comment="Accept Related or Established Connections (HIGH PRIORITY RULE)" connection-state=established,related
 /ip firewall filter add action=return chain=chain-drop-invalid comment="Return from chain-drop-invalid"
+/ip firewall filter add action=accept chain=forward comment="Accept Related or Established Connections (HIGH PRIORITY RULE)" connection-state=established,related
 /ip firewall filter add action=accept chain=input comment="Allow mikrotik self-discovery" dst-address-type=broadcast dst-port=5678 protocol=udp
 /ip firewall filter add action=accept chain=forward comment="Allow mikrotik neighbor-discovery" dst-address-type=broadcast dst-port=5678 protocol=udp
 /ip firewall filter add action=jump chain=input comment="Allow router services on the lan" in-interface-list=list-router-input-services jump-target=chain-router-services-lan
