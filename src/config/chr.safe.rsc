@@ -1,4 +1,4 @@
-# 2027-01-02 11:45:48 by RouterOS 7.25.1
+# 2027-01-02 11:56:44 by RouterOS 7.25.1
 # system id = pEDSXaHXN3J
 #
 # custom default configuration script installed
@@ -611,6 +611,7 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip firewall filter add action=accept chain=chain-self-common-ports comment="L2TP UDP Port 1701 (Local Management)" port=1701 protocol=udp
 /ip firewall filter add action=accept chain=chain-self-common-ports comment="L2TP UDP Port 4500 (Local Management)" port=4500 protocol=udp
 /ip firewall filter add action=accept chain=chain-self-common-ports comment="WINBOX TCP Port 8291 (Local Management)" port=8291 protocol=tcp
+/ip firewall filter add action=accept chain=glider-guard comment="GLIDER HTTPS egress" dst-port=443 protocol=tcp src-address=172.17.0.6
 /ip firewall filter add action=return chain=chain-self-common-ports comment="030 return chain-self-common-ports"
 /ip firewall filter add action=accept chain=input comment="TCP/UDP ports necessary for SMB" dst-port=137-138 log-prefix=~~~SMB protocol=udp src-address-list=alist-fw-smb-allow
 /ip firewall filter add action=accept chain=input comment="TCP/UDP ports necessary for SMB" dst-port=137,139 log-prefix=~~~SMB protocol=tcp src-address-list=alist-fw-smb-allow
@@ -620,26 +621,25 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /ip firewall filter add action=drop chain=forward comment="WAN static-routes intruders not DSTNATed drop" connection-nat-state=dstnat connection-state=new in-interface=wan log=yes log-prefix="#DROP UNKNOWN (FWD/no DSTN)"
 /ip firewall filter add action=drop chain=forward comment="Drop all other LAN Traffic" log=yes log-prefix="#DROP UNKNOWN (FWD)"
 /ip firewall filter add action=jump chain=input comment=chain-awg-unified-input dst-port=51821 jump-target=chain-awg-unified-input protocol=udp src-address-list=alist-awg-proxy
-/ip firewall filter add action=accept chain=chain-awg-unified-input comment=chain-awg-unified-input-accept dst-port=51821 protocol=udp src-address-list=alist-awg-proxy
 /ip firewall filter add action=return chain=chain-awg-unified-input comment=chain-awg-unified-input
-/ip firewall filter add action=drop chain=input comment="Drop all other WAN Traffic" log=yes log-prefix="#DROP UNKNOWN (INPUT)"
-/ip firewall filter add action=return chain=chain-winbox-staged-control comment="030 return chain-winbox-staged-control"
-/ip firewall filter add action=accept chain=chain-winbox-staged-control comment="Accept remaining Winbox"
-/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage1 address-list-timeout=5s chain=chain-winbox-staged-control comment="Add Intial attempt to Winbox Stage 1" connection-state=new protocol=tcp src-address-list=!alist-fw-winbox-allow
-/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage2 address-list-timeout=40s chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage1
-/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage3 address-list-timeout=3m chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 3" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage2
-/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-ban address-list-timeout=1w3d chain=chain-winbox-staged-control comment="Transfer repeated attempts from Winbox Stage 3 to Black-List" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage3
-/ip firewall filter add action=drop chain=chain-winbox-staged-control comment="Drop Winbox ban-list" src-address-list=alist-fw-winbox-ban
-/ip firewall filter add action=accept chain=chain-winbox-staged-control comment="Accept Winbox allow-list" src-address-list=alist-fw-winbox-allow
-/ip firewall filter add action=jump chain=input comment="Jump to RFC Winbox Chain" dst-port=8291 jump-target=chain-winbox-staged-control protocol=tcp
-/ip firewall filter add action=drop chain=glider-guard comment="GLIDER invalid" connection-state=invalid
-/ip firewall filter add action=accept chain=glider-guard comment="GLIDER replies" connection-state=established
-/ip firewall filter add action=accept chain=glider-guard comment="GLIDER HAProxy only" connection-state=new dst-address=172.17.0.6 dst-port=8443 protocol=tcp src-address=192.168.97.4
-/ip firewall filter add action=drop chain=glider-guard comment="GLIDER private destinations deny" dst-address-list=glider-denied src-address=172.17.0.6
 /ip firewall filter add action=accept chain=glider-guard comment="GLIDER DNS UDP" dst-address=1.1.1.1 dst-port=53 protocol=udp src-address=172.17.0.6
-/ip firewall filter add action=accept chain=glider-guard comment="GLIDER DNS TCP" dst-address=1.1.1.1 dst-port=53 protocol=tcp src-address=172.17.0.6
-/ip firewall filter add action=accept chain=glider-guard comment="GLIDER HTTPS egress" dst-port=443 protocol=tcp src-address=172.17.0.6
 /ip firewall filter add action=drop chain=glider-guard comment="GLIDER other routed traffic deny"
+/ip firewall filter add action=accept chain=glider-guard comment="GLIDER DNS TCP" dst-address=1.1.1.1 dst-port=53 protocol=tcp src-address=172.17.0.6
+/ip firewall filter add action=jump chain=input comment="Jump to RFC Winbox Chain" dst-port=8291 jump-target=chain-winbox-staged-control protocol=tcp
+/ip firewall filter add action=accept chain=chain-winbox-staged-control comment="Accept Winbox allow-list" src-address-list=alist-fw-winbox-allow
+/ip firewall filter add action=drop chain=chain-winbox-staged-control comment="Drop Winbox ban-list" src-address-list=alist-fw-winbox-ban
+/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-ban address-list-timeout=1w3d chain=chain-winbox-staged-control comment="Transfer repeated attempts from Winbox Stage 3 to Black-List" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage3
+/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage3 address-list-timeout=3m chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 3" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage2
+/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage2 address-list-timeout=40s chain=chain-winbox-staged-control comment="Add succesive attempts to Winbox Stage 2" connection-state=new protocol=tcp src-address-list=alist-fw-winbox-stage1
+/ip firewall filter add action=add-src-to-address-list address-list=alist-fw-winbox-stage1 address-list-timeout=5s chain=chain-winbox-staged-control comment="Add Intial attempt to Winbox Stage 1" connection-state=new protocol=tcp src-address-list=!alist-fw-winbox-allow
+/ip firewall filter add action=accept chain=chain-winbox-staged-control comment="Accept remaining Winbox"
+/ip firewall filter add action=return chain=chain-winbox-staged-control comment="030 return chain-winbox-staged-control"
+/ip firewall filter add action=drop chain=input comment="Drop all other WAN Traffic" log=yes log-prefix="#DROP UNKNOWN (INPUT)"
+/ip firewall filter add action=accept chain=chain-awg-unified-input comment=chain-awg-unified-input-accept dst-port=51821 protocol=udp src-address-list=alist-awg-proxy
+/ip firewall filter add action=drop chain=glider-guard comment="GLIDER invalid" connection-state=invalid
+/ip firewall filter add action=drop chain=glider-guard comment="GLIDER private destinations deny" dst-address-list=glider-denied src-address=172.17.0.6
+/ip firewall filter add action=accept chain=glider-guard comment="GLIDER HAProxy only" connection-state=new dst-address=172.17.0.6 dst-port=8443 protocol=tcp src-address=192.168.97.4
+/ip firewall filter add action=accept chain=glider-guard comment="GLIDER replies" connection-state=established
 /ip firewall mangle add action=change-mss chain=forward comment="fix MSS for l2tp/ipsec" in-interface=all-ppp new-mss=1390 protocol=tcp tcp-flags=syn tcp-mss=1391-65535
 /ip firewall mangle add action=change-mss chain=forward comment="fix MSS for l2tp/ipsec" new-mss=1390 out-interface=all-ppp protocol=tcp tcp-flags=syn tcp-mss=1391-65535
 /ip firewall mangle add action=change-mss chain=output comment="fix MSS for l2tp/ipsec (self)" new-mss=1390 protocol=tcp src-address-list=alist-fw-vpn-subnets tcp-flags=syn tcp-mss=1391-65535
@@ -721,8 +721,8 @@ set allow-fast-path=no max-neighbor-entries=8192 soft-max-neighbor-entries=8191
 /system note set note="Ipsec:         okay \
     \nRoute:     185.13.148.1 \
     \nVersion:         7.25.1 \
-    \nUptime:        7w5d00:09:36  \
-    \nTime:        2027-01-02 11:40:13  \
+    \nUptime:        7w5d00:19:36  \
+    \nTime:        2027-01-02 11:50:13  \
     \nPing:    0 ms  \
     \nChr:        185.13.148.14  \
     \nMik:        178.65.91.156  \
